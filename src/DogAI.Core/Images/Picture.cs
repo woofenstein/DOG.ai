@@ -334,13 +334,28 @@ public sealed class Picture
     }
 
     /// <summary>
-    /// The row for a picture drawn with a checkpoint of either kind, by what the checkpoint's file is
+    /// A picture drawn with a checkpoint that has shared files, by its kind: Anima's (<see cref="OfAnima"/>), Krea 2's or
+    /// Moss's (M45: the text encoder and the VAE as paths inside the family's folder; a tokenizer is the family's pinned one
+    /// and is not named). Null for an SDXL checkpoint, whose row needs its card.
+    /// </summary>
+    public static Picture? OfShared(string ownerKind, long ownerId, PictureModelKind kind, string checkpoint, ImageRequest request, ImageResult result, int index = 0)
+    {
+        if (kind == PictureModelKind.Anima) return OfAnima(ownerKind, ownerId, checkpoint, request, result, index);
+        if (CheckpointFamilies.Of(kind) is not { } family) return null;
+        var picture = Of(ownerKind, ownerId, checkpoint, family.Vae.FileName, ImagePrediction.Auto, request, result, index);
+        picture.Kind = kind;
+        picture.TextEncoder = family.TextEncoder.FileName;
+        return picture;
+    }
+
+    /// <summary>
+    /// The row for a picture drawn with a checkpoint of any kind, by what the checkpoint's file is
     /// (<paramref name="verdict"/>: its header read, never its card's family).
     /// </summary>
     public static Picture Of(string ownerKind, long ownerId, string checkpoint, ImageFileVerdict verdict, CheckpointSettings settings,
         ImageRequest request, ImageResult result, int index = 0) =>
-        LoraKinds.IsAnima(verdict) ? OfAnima(ownerKind, ownerId, checkpoint, request, result, index)
-            : Of(ownerKind, ownerId, checkpoint, settings, request, result, index);
+        OfShared(ownerKind, ownerId, LoraKinds.KindOf(verdict), checkpoint, request, result, index)
+            ?? Of(ownerKind, ownerId, checkpoint, settings, request, result, index);
 
     /// <summary>The request that draws this picture again: same seed and settings, kept the same way.</summary>
     public ImageRequest ToRequest() => new ImageRequest(Prompt, NegativePrompt, Width, Height, Seed, Steps, Sampler, Scheduler, Guidance,
@@ -349,9 +364,7 @@ public sealed class Picture
     /// <summary>The model to load to draw it again. <paramref name="imageRoot"/> is the image models folder as it is now.</summary>
     public ImageModel ModelIn(string imageRoot) => PictureKinds.Of(Kind) is { } kind
         ? PictureKinds.ModelFor(imageRoot, kind, Checkpoint, TextEncoder ?? "", Vae ?? "")
-        : Kind == PictureModelKind.Anima
-            ? AnimaFiles.ModelFor(imageRoot, Checkpoint, TextEncoder ?? AnimaFiles.TextEncoder.FileName, Vae ?? AnimaFiles.Vae.FileName)
-            : ImageFolders.ModelFor(imageRoot, Checkpoint, Vae, Prediction);
+        : ImageFolders.SharedModelFor(imageRoot, Checkpoint, Kind, TextEncoder, Vae) ?? ImageFolders.ModelFor(imageRoot, Checkpoint, Vae, Prediction);
 
     /// <summary>What stops this picture from being kept, in plain words, or nothing.</summary>
     public IReadOnlyList<string> Problems()
@@ -382,6 +395,13 @@ public sealed class Picture
             if (TextEncoder is null || !ImageRequest.IsSafeRelativePath(TextEncoder))
                 problems.Add("The text encoder must be named by its path inside Anima’s folder.");
             if (Vae is null) problems.Add("Anima’s VAE isn’t named.");
+        }
+        else if (CheckpointFamilies.Of(Kind) is { } family)
+        {
+            if (TextEncoder is null || !ImageRequest.IsSafeRelativePath(TextEncoder))
+                problems.Add($"The text encoder must be named by its path inside {family.Name}’s folder.");
+            if (Vae is null) problems.Add($"{family.Name}’s VAE isn’t named.");
+            problems.AddRange(family.Problems(ToRequest()));
         }
         else if (TextEncoder is not null) problems.Add("An SDXL picture has no separate text encoder.");
         if (Seed < 0) problems.Add("The picture’s seed isn’t known.");

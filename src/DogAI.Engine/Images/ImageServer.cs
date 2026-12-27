@@ -183,6 +183,7 @@ public sealed class ImageServer : IImageEngine, IDisposable
             {
                 var model = Model ?? throw new ImageEngineException("No picture model is loaded. Choose a checkpoint first.");
                 if (PictureKinds.Of(model.Kind)?.Problems(request) is { Count: > 0 } refused) throw new ImageEngineException(string.Join(" ", refused));
+                if (CheckpointFamilies.Of(model.Kind)?.Problems(request) is { Count: > 0 } cannot) throw new ImageEngineException(string.Join(" ", cannot));
                 if (LoraProblem(model.LoraFolder, request.Loras) is { } lora) throw new ImageEngineException(lora);
                 if (LoraKindProblem(model, request.Loras) is { } otherKind) throw new ImageEngineException(otherKind);
                 api = await EnsureStartedLockedAsync(model, cancel.Token, planned, plan).ConfigureAwait(false);
@@ -272,11 +273,23 @@ public sealed class ImageServer : IImageEngine, IDisposable
             throw new ImageEngineException("Only .safetensors checkpoints can be used. Older .ckpt files can carry program code, so DOG.ai doesn’t open them.");
         // M35: the engine is started one way for an SDXL checkpoint and another for an Anima one, and started the wrong
         // way it fails in its own words or draws nothing. The file's header has the last word (read once per size and date).
-        var isAnima = LoraKinds.IsAnima(ImageLibrary.Recognise(new FileInfo(model.CheckpointPath)));
-        if (isAnima != (model.Kind == PictureModelKind.Anima))
-            throw new ImageEngineException(isAnima
-                ? "This file is an Anima checkpoint, not an SDXL one. Pick the checkpoint again."
-                : "DOG.ai couldn’t read this file as an Anima checkpoint. Pick the checkpoint again.");
+        var found = LoraKinds.KindOf(ImageLibrary.Recognise(new FileInfo(model.CheckpointPath)));
+        if (found != model.Kind)
+            throw new ImageEngineException(found != PictureModelKind.Sdxl
+                ? $"This file is {(found == PictureModelKind.Anima ? "an" : "a")} {LoraKinds.NameOf(found)} checkpoint, not {(model.Kind == PictureModelKind.Moss || model.Kind == PictureModelKind.Krea2 ? "a" : "an")} {LoraKinds.NameOf(model.Kind)} one. Pick the checkpoint again."
+                : $"DOG.ai couldn’t read this file as {(model.Kind == PictureModelKind.Anima ? "an" : "a")} {LoraKinds.NameOf(model.Kind)} checkpoint. Pick the checkpoint again.");
+        if (CheckpointFamilies.Of(model.Kind) is { } family)
+        {
+            foreach (var file in family.Shared)
+            {
+                if (CheckpointFamily.PathOf(model, file.Role) is not { } path || !File.Exists(path)) throw new ImageEngineException(family.MissingFile(file));
+                if (!file.Extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase))
+                    throw new ImageEngineException($"Only a {string.Join(" or ", file.Extensions)} file can be used as {family.Name}’s {CheckpointFamily.RoleName(file.Role)}.");
+            }
+            if (model.LoraFolder is { } familyLoras && !Directory.Exists(familyLoras))
+                throw new ImageEngineException($"The LoRA folder wasn’t found: {familyLoras}");
+            return;
+        }
         if (model.Kind == PictureModelKind.Anima)
         {
             foreach (var (file, path) in new[] { (AnimaFiles.TextEncoder, model.TextEncoderPath), (AnimaFiles.Vae, model.VaePath) })
@@ -360,7 +373,7 @@ public sealed class ImageServer : IImageEngine, IDisposable
             var facts = ImageLibrary.Recognise(file).Lora;
             if (LoraKinds.Fits(facts, model.Kind)) continue;
             var name = Path.GetFileNameWithoutExtension(file.Name);
-            return $"The LoRA \"{name}\" {LoraKinds.OtherKind(facts)}, so it can’t be drawn with this checkpoint.";
+            return $"The LoRA \"{name}\" {LoraKinds.OtherKind(facts, model.Kind)}, so it can’t be drawn with this checkpoint.";
         }
         return null;
     }
@@ -370,6 +383,7 @@ public sealed class ImageServer : IImageEngine, IDisposable
     {
         if (PictureKinds.Of(model.Kind) is { } kind) return KindArguments(kind, model, port, blankPage, plan);
         if (model.Kind == PictureModelKind.Anima) return AnimaArguments(model, port, blankPage);
+        if (CheckpointFamilies.Of(model.Kind) is { } family) return FamilyArguments(family, model, port, blankPage);
         var args = new List<string>
         {
             "--listen-ip", "127.0.0.1", "--listen-port", port.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -406,6 +420,28 @@ public sealed class ImageServer : IImageEngine, IDisposable
             "--vae", model.VaePath ?? throw new ImageEngineException($"Anima checkpoints need two shared files, and the VAE ({AnimaFiles.Vae.FileName}) isn’t on this PC yet."),
         };
         if (model.LoraFolder is { } loras) args.AddRange(["--lora-model-dir", loras]);
+        if (model.UpscalerFolder is { } upscalers) args.AddRange(["--hires-upscalers-dir", upscalers]);
+        return args;
+    }
+
+    /// <summary>
+    /// The start arguments for a Krea 2 or Moss checkpoint (M45), as M45 step 1 started the engine: the same listening,
+    /// page, time-to-live and metadata switches as SDXL's, the diffusion model, the family's shared files with the switches
+    /// its table names, the LoRA folder and how LoRAs are applied (<see cref="CheckpointFamilies.Switches"/>), and the
+    /// upscalers folder by SDXL's rule. No <c>--max-vram</c>: every picture of the trial was drawn without one.
+    /// </summary>
+    private static IReadOnlyList<string> FamilyArguments(CheckpointFamily family, ImageModel model, int port, string blankPage)
+    {
+        var args = new List<string>
+        {
+            "--listen-ip", "127.0.0.1", "--listen-port", port.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            "--serve-html-path", blankPage, "--completed-ttl-seconds", "60", "--disable-image-metadata",
+            "--diffusion-model", model.CheckpointPath,
+        };
+        foreach (var file in family.Shared)
+            args.AddRange([file.Switch, CheckpointFamily.PathOf(model, file.Role) ?? throw new ImageEngineException(family.MissingFile(file))]);
+        if (model.LoraFolder is { } loras) args.AddRange(["--lora-model-dir", loras]);
+        args.AddRange(CheckpointFamilies.Switches);
         if (model.UpscalerFolder is { } upscalers) args.AddRange(["--hires-upscalers-dir", upscalers]);
         return args;
     }
@@ -506,6 +542,7 @@ public sealed class ImageServer : IImageEngine, IDisposable
         try
         {
             var exe = _locator.Find() ?? throw new ImageEngineException(SdServerLocator.MissingMessage);
+            if (CheckpointFamilies.Of(model.Kind)?.EngineProblem(SdServerLocator.TagBeside(exe)) is { } old) throw new ImageEngineException(old);
             var port = EngineManager.FreePort();
             var start = new ProcessStartInfo(exe)
             {

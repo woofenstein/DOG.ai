@@ -71,7 +71,7 @@ public static class PictureKindLibrary
         return null;
     }
 
-    private static PictureKindFileFound Find(string folder, PictureKindFile file, bool arriving)
+    internal static PictureKindFileFound Find(string folder, PictureKindFile file, bool arriving)
     {
         var path = Path.Combine(folder, file.FileName);
         var info = new FileInfo(path);

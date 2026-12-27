@@ -884,7 +884,7 @@
                 PreviewEvery = 4,
             };
             _last = null;
-            var model = PictureTries.ModelFor(_root, checkpoint.RelativePath, settings, LoraKinds.IsAnima(checkpoint.Verdict));
+            var model = PictureTries.ModelFor(_root, checkpoint.RelativePath, settings, LoraKinds.KindOf(checkpoint.Verdict));
             var progress = new Progress<ImageProgress>(p =>
             {
                 _testNote = PictureWords.Of(p);

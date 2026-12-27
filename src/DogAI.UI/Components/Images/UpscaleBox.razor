@@ -163,7 +163,7 @@
         Session.Changed += Refresh;
         Engine.Changed += Refresh;
         _thumb = "data:image/webp;base64," + Convert.ToBase64String(Source.Image);
-        _sizes = PictureUpscale.RedrawSizes(Source.Request);
+        _sizes = PictureUpscale.RedrawSizes(Source.Request, Source.Kind);
         await LookAsync();
         // A Small picture starts on Make larger's own choice (×1.5, or ×1.25 when only that fits beside the chat model);
         // any other on twice its first size when it can be had, else the smallest offered.
@@ -217,7 +217,7 @@
         : Source.Kind == PictureModelKind.Sdxl && Source.Vae is { } vae && !Has(ImageFileKind.Vae, vae) ? $"This picture’s VAE ({ImagesPanels.CheckpointName(vae)}) isn’t in the vae folder anymore, so DOG.ai can’t draw it again."
         : (Source.Request.Loras ?? []).FirstOrDefault(l => !Has(ImageFileKind.Lora, l.Path)) is { } gone ? $"This picture’s LoRA ({ImagesPanels.CheckpointName(gone.Path)}) isn’t in the loras folder anymore, so DOG.ai can’t draw it again."
         : Source.Request.Seed < 0 ? "This picture’s seed isn’t known, so DOG.ai can’t draw it again."
-        : _sizes.Count == 0 ? PictureUpscale.NoRedrawSize(Source.Request)
+        : _sizes.Count == 0 ? PictureUpscale.NoRedrawSize(Source.Request, Source.Kind)
         : null;
 
     private string? EnlargeWhy =>

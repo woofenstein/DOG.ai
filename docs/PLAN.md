@@ -2,7 +2,10 @@
 
 ## Status (updated 2026-12-27)
 
-- **M45 planned and approved (2026-12-27). No app code.** Next: step 1, the drawing trial. The plan is `docs/superpowers/specs/2026-12-27-krea2-moss-design.md`. The files both trials need are in `D:\dogai-b-data\m45\models` (checked against their published SHA-256; the lists are `fetch.sh` and `fetch2.sh` beside it) and in M33's scratch (`D:\dogai-b-data\m33\models`, `D:\dogai-b-data\m33s3\kinds`). The owner's checkpoints and LoRAs are in `D:\dogai-additionals`, read only.
+- **HOLD ON ALL IMAGE CREATION (the owner, 2026-12-27; in force until the owner lifts it).** No session and no agent draws a picture or makes a clip: no engine run, no trial, no smoke test that draws, no app check that presses **Generate**. The reason: M45's drawing trial reused old test prompts that said "girl" and "boy", Krea 2 drew nudity nobody had asked for, and the pictures sent to agents for reading were blocked for their content. Work that needs a picture is left and said to be unchecked.
+- **M45 step 3, done 2026-12-27 (Core, storage and engine for Krea 2 and Moss checkpoints), built and tested without drawing.** Results: "M45 › Step 3: results". Both families, their LoRAs, cards, shared files, start lists, requests, memory lines and kept pictures are in; no screen offers them yet (`CheckpointFamilies.OnScreens` is false: such a file is listed under **Other files** with "DOG.ai can’t draw with … yet"). **Step 1 (the drawing trial) was stopped by the owner part way; step 2 (the editing trial) has not started and can't while the hold is on.** Next: step 4's screens can be built behind the same switch; turning them on needs the memory measurements, which draw.
+  - *Checked:* the build; every test (2,684, run in three parts; one, a list of schedulers, failed first because "beta" isn't offered yet, and passes since it says so); the trial's 14 real files read by the new recogniser (headers only: the four checkpoints and five LoRAs come out right); in the app, with four made-up files without weights: **Models › Installed › Pictures** lists them under **Other files** with their reason, no checkpoint list offers them, and no picture engine was started. *Not checked:* anything that draws: no picture was made through DOG.ai's own code with either family, and the memory lines are guesses.
+  - *Guide:* not changed; nothing added to "Guide changes waiting" (`guide-stale.ps1` flags the pages that share the picture maker's, Upscale's and Models' sources; nothing on those screens looks different). *The owner's folders:* `D:\dogai-additionals` and `D:\DOG.ai` not written. Nothing downloaded. *Scratch:* `D:\dogai-b-data\m45` (the trial's models, LoRAs, numbers and scripts; **its 508 pictures were deleted on the owner's yes**), `D:\dogai-b-data\m45s3` (the app look).
 
 - **Model folders: text models grouped, no empty folders left (owner, 2026-12-24), built and checked in the app.** Design: `docs/superpowers/specs/2026-12-24-model-folders-design.md`. Text models go to `text\chat` and `text\search`; the first start moves the old ones and removes the empty folders; saved paths follow; deleting a model or canceling a download takes its empty folder along (pictures and video too).
   - *Seen in the app:* a folder set up by the build before (defaults, a benchmark, a paused download, empty folders), then this build on it: 3 moved, 3 empty folders gone, defaults, the benchmark's figure and the paused download (25%) kept, the General default loaded from its new place; a second start moved nothing; the download canceled and the model deleted, both folders gone. 2,668 tests pass.
@@ -1712,12 +1715,50 @@ Possible later additions, not planned: **bring the user guide up to date** (the 
 
 | # | Step | Model / effort |
 |---|---|---|
-| 1 | **Trial: drawing** (no app code) | Opus 5.6, high |
-| 2 | **Trial: editing** (no app code) | Opus 5.6, high |
-| 3 | **Core, storage and engine** | Opus 5.6, high |
-| 4 | **Screens: drawing** | Opus 5.6, medium |
-| 5 | **Editing** | Opus 5.6, high |
+| 1 | **Trial: drawing** (no app code). Stopped by the owner 2026-12-27, part done | Opus 5.6, high |
+| 2 | **Trial: editing** (no app code). Not started; on hold | Opus 5.6, high |
+| 3 | **Core, storage and engine**. Done 2026-12-27, without drawing | Opus 5.6, high |
+| 4 | **Screens: drawing** (can be built behind the switch; turned on only after the measurements) | Opus 5.6, medium |
+| 5 | **Editing**. Waits for step 2 | Opus 5.6, high |
 | 6 | **Finish** | Opus 5.6, medium |
+
+### Step 1: results (2026-12-27; stopped by the owner)
+
+The four checkpoints are called K-fp8, K-bf16 (Krea 2), M-base and M-flex (Moss) here, the LoRAs KL1 to KL3 and ML1, ML2. Engine: the pinned `master-1221-9e2415c`, run by hand.
+
+- **Loading:** all four load and draw, with their shared files beside them. Krea 2's all-in-one file fails alone (the engine doesn't read the text encoder inside it) and draws the same bytes as a plain one with the shared files.
+- **The same seed gives the same bytes** for K-fp8, M-base and M-flex, within one engine life and across two, in PNG and WebP. Not confirmed for K-bf16.
+- **Time for a picture at Normal once loaded:** K-fp8 6.2 to 6.8 s (8 steps), K-bf16 about 10.3 s, M-flex 5.8 s (15 steps, guidance 1; 9.8 s at guidance 2), M-base 25 s (30 steps, guidance 3). The first picture takes 30 to 63 s, read from the disk.
+- **The card** (24,564 MiB, 1.4 to 1.8 GB held by others), at the peak: K-fp8 about 21.5 GB, K-bf16 23.4 to 23.75, M-flex 16 to 18.3, M-base 20.4 to 23.2. The engine's own share went up to about 21.9 GiB (hires fix, LoRA). **Free commit**, from about 55 GB, fell to about 35 (K-fp8), 11.9 to 13.5 (K-bf16's first picture, then about 22), 38 to 41 (M-flex) and 33 to 36 (M-base).
+- **FP8 or BF16 (the owner's question):** the same composition, nearly the same picture (mean difference 3.5 to 5.9 of 255, one of 14.9). FP8 is the better pick: faster, and it needs far less memory. Both can be used.
+- **Settings:** Krea 2 looked good from 5 to 14 steps with any of three schedulers; chosen: Euler, 8 steps, guidance 1, `beta`. The two Moss files draw alike at the same numbers; chosen: 15 steps at guidance 1 for the quick one, 30 at guidance 3 for the other, both Euler, `simple`. (15 steps at guidance 2 is worth a count for both.)
+- **LoRAs:** all five load whole (KL1 192 of 192 tensors, KL2 768 of 768, KL3 512 of 512, ML1 492 of 492, ML2 492 of 574, the rest being its alpha marks). Merged into the weights (the engine's default) an FP8 checkpoint loses up to two thirds of a LoRA's effect, and each LoRA leaves memory behind (free commit 35 → 1.1 GB after two or three). `--lora-apply-mode forward` gives the full effect, costs 1 to 6 s, and leaves a picture without a LoRA the same byte for byte.
+- **Moss:** the engine skips layers by itself (`skip_layers=[22]`); asking for it (`guidance.slg`) is refused. Previews work and change nothing.
+- **Sizes:** both draw exact sizes (×1.5 of Normal is 1248 × 1824, where SDXL gives 1280 × 1856). ×1.5 is clean for both. Moss at ×2 gave a red, soft face; the cause was not found, so ×1.5 is its most.
+- **Krea 2's license**, read whole: free for personal use, and commercially under $1 million a year; the pictures are the maker's; section 4.2 asks for a content filter in a "deployment" and doesn't say whether personal use is one; its use policy bans sexual content with minors, intimate pictures without consent and deceptive deepfakes.
+- **Rating:** Krea 2 drew explicit nudity nobody asked for in 1 of 60 clothed story pictures (about half of them were read), beside a man who looked young, and a topless elf on a LoRA sheet. At guidance 1 negative words do nothing, so **a rating can't be held for Krea 2, nor for Moss at guidance 1**; the app must say so beside them.
+
+**Not done:** the count of broken pictures, the owner's judgment of any sheet, the memory runs (beside a chat model, beside another program, short of RAM), whether these models draw better from the planner's sentences or from another form, K-bf16's seed check, Moss at ×2.
+
+### Step 3: results (2026-12-27)
+
+- **A family is one entry of a table** (`CheckpointFamilies`, Core/Images): its shared files with pins, its folder, how the engine is started, its memory. Told by the file's tensors, never its name; FP8 and BF16 alike; another size or an INT8 repack is listed with its reason.
+- **Shared files:** Krea 2 needs a text encoder (4.28 GB) and Qwen-Image's VAE (0.25 GB); Moss a text encoder (9.53 GB), a tokenizer (20 MB) and FLUX.2's VAE (0.34 GB). A VAE another model on this PC already has is copied, not downloaded. The four pins were compared with Hugging Face's listings.
+- **What is sent** is SDXL's request with the card's numbers; the start lists are pinned by tests. SDXL's, Anima's and the five word-writing kinds' pins are untouched and pass.
+- **LoRAs by kind:** each of SDXL, Anima, Krea 2 and Moss takes only its own; a LoKr is taken, a LoHa never tried and refused.
+- **Memory, guessed and cautious:** 22 GB of the card free; 24 GB of free memory (46 for a checkpoint over 20 GB, which the BF16 Krea 2 file is). The chat model is always set aside. **This PC's idle card often reads 21.5 to 22.3 GB free, so the 22 GB line would refuse here now and then**: it must be measured before the switch is turned on.
+- **Rating:** at **General**, a Moss card with guidance above 1 gets the negative words the word-writing kinds get; at guidance 1 nothing is sent, and the picture maker's line for guidance 1 shows.
+- **Kept pictures** need no migration.
+
+### Step 4: what is left for the screens
+
+1. Every place that asks "is it Anima?" asks for the kind: `CheckpointChoices`, `ImagesMemory` (a LoRA list per family), `MakerCheckpoint`, the finders, the Looks box; **Pick automatically** stays on SDXL.
+2. The shared files' rows in **Get models › Pictures** and **Installed › Pictures** (download, copy, delete), with Krea 2's license line in amber, and the words for a checkpoint that waits for them.
+3. "beta" in `SamplerNames.Schedulers`; the card's fields these families don't take hidden, as for Anima.
+4. A visible warning beside both families that they may draw nudity unasked and that DOG.ai can't hold a rating at guidance 1.
+5. The size shown before a hires fix (these families don't round up to 64).
+6. The owner to decide, before any prompt is sent: whether DOG.ai itself writes that everyone in the picture is an adult and dressed. Untried.
+7. `CheckpointFamilies.OnScreens` stays false until the hold is lifted and the memory lines are measured in the app.
 
 ## M44: Natural wording (chosen by the owner 2026-12-17; after M43)
 

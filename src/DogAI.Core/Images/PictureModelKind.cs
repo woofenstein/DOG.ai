@@ -33,6 +33,15 @@ public enum PictureModelKind
     /// list, the files it needs and its memory count differ.
     /// </summary>
     Anima,
+
+    /// <summary>
+    /// A Krea 2 checkpoint (M45): a diffusion model in the checkpoints folder, drawn with the shared files of
+    /// <see cref="CheckpointFamilies.Krea2"/>. No entry in <see cref="PictureKinds"/>, for the same reason as Anima.
+    /// </summary>
+    Krea2,
+
+    /// <summary>A Moss checkpoint (M45), the same way with <see cref="CheckpointFamilies.Moss"/>.</summary>
+    Moss,
 }
 
 /// <summary>What one of a kind's files is for.</summary>
@@ -46,6 +55,9 @@ public enum PictureFileRole
 
     /// <summary>The part that turns the drawing into a picture.</summary>
     Vae,
+
+    /// <summary>The word list of the text encoder, for one whose list the engine does not hold itself (M45: Moss).</summary>
+    Tokenizer,
 }
 
 /// <summary>How a kind wants its prompt: SDXL's tag lists, or plain sentences with the words to show in quotes.</summary>
@@ -133,6 +145,10 @@ public sealed record PictureKindTakes(bool Loras, bool Hires, bool ClipSkip, boo
 /// the model in RAM, and short of it it read the model from the disk at every step (over ten minutes a picture) or
 /// failed (M33 step 2).
 /// </param>
+/// <param name="CountsCommit">
+/// The memory lines are held against the smaller of free RAM and what Windows can still commit
+/// (<see cref="CardMemory.FreeHostBytes"/>), as a video model kind's are; false: against free RAM alone. M45.
+/// </param>
 public sealed record PictureKindMemory(
     bool FillsCard,
     string? PlanSwitch,
@@ -140,7 +156,8 @@ public sealed record PictureKindMemory(
     long WholeCardFreeBytes,
     long LeastPlanBytes,
     long LeastFreeRamBytes,
-    long PlanRamBytes)
+    long PlanRamBytes,
+    bool CountsCommit = false)
 {
     private const double GiB = 1L << 30;
 
@@ -154,7 +171,10 @@ public sealed record PictureKindMemory(
         PlanSwitch is null || roomBytes >= WholeCardFreeBytes ? null : Math.Floor((roomBytes - ReserveBytes) / GiB * 10) / 10;
 
     /// <summary>True when <paramref name="roomBytes"/> free is enough to draw at all: the whole card, or a plan of at least <see cref="LeastPlanBytes"/>.</summary>
-    public bool RoomEnough(long roomBytes) => PlanFor(roomBytes) is not { } plan || plan * GiB >= LeastPlanBytes - GiB / 20;
+    /// <remarks>Without a plan switch there is no smaller way to draw: the whole card or nothing.</remarks>
+    public bool RoomEnough(long roomBytes) => PlanSwitch is null
+        ? roomBytes >= WholeCardFreeBytes
+        : PlanFor(roomBytes) is not { } plan || plan * GiB >= LeastPlanBytes - GiB / 20;
 
     /// <summary>The least the card must have free for a picture: the smallest plan and the reserve.</summary>
     public long LeastRoomBytes => PlanSwitch is null ? WholeCardFreeBytes : LeastPlanBytes + ReserveBytes;
@@ -513,6 +533,7 @@ public static class PictureKinds
     {
         PictureFileRole.Model => "the diffusion model",
         PictureFileRole.TextEncoder => "the text encoder",
+        PictureFileRole.Tokenizer => "the tokenizer",
         _ => "the VAE",
     };
 }

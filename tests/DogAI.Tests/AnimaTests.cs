@@ -288,8 +288,8 @@ public sealed class AnimaTests : IDisposable
         Assert.Equal(new RatingWords("safe", "sensitive", "nsfw", "explicit"), @base.RatingsOrDefault());
         Assert.Equal("Anima", FamilyNames.Title(ImageFamily.Anima));
         // New values went last: a card or a kept row saved by name before M35 reads as it did.
-        Assert.Equal(ImageFamily.Anima, Enum.GetValues<ImageFamily>()[^1]);
-        Assert.Equal(PictureModelKind.Anima, Enum.GetValues<PictureModelKind>()[^1]);
+        Assert.Equal(ImageFamily.Anima, Enum.GetValues<ImageFamily>()[4]);  // M45's families come after it
+        Assert.Equal(PictureModelKind.Anima, Enum.GetValues<PictureModelKind>()[6]);
         Assert.Null(PictureKinds.Of(PictureModelKind.Anima)); // no entry: every "is a kind chosen?" question still answers no
         Assert.DoesNotContain(SamplerNames.Samplers, s => s.Id == "er_sde"); // not added: every step count is another picture
     }
@@ -502,7 +502,7 @@ public sealed class AnimaTests : IDisposable
         foreach (var kind in Enum.GetValues<PictureModelKind>())
         {
             Assert.Equal(kind == PictureModelKind.Anima, LoraKinds.Fits(animaLora, kind));
-            Assert.Equal(kind != PictureModelKind.Anima, LoraKinds.Fits(sdxlLora, kind));
+            Assert.Equal(kind is not (PictureModelKind.Anima or PictureModelKind.Krea2 or PictureModelKind.Moss), LoraKinds.Fits(sdxlLora, kind));
         }
 
         var facts = new Dictionary<string, LoraFacts?> { ["a"] = animaLora, ["s"] = sdxlLora, ["p"] = plain, ["gone"] = null };

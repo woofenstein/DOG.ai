@@ -54,7 +54,7 @@ public static class TextModelFolders
             Move([(projector, Path.Combine(TextModels.Folder(models, search: false), Path.GetFileName(projector)))]);
 
         var images = Path.Combine(models, ImageFolders.Name);
-        foreach (var kind in PictureKinds.All.Select(k => k.Folder).Append(AnimaFiles.Folder))
+        foreach (var kind in PictureKinds.All.Select(k => k.Folder).Append(AnimaFiles.Folder).Concat(CheckpointFamilies.All.Select(f => f.Folder)))
             if (EmptyFolders.Remove(Path.Combine(images, kind))) removed++;
 
         Directory.CreateDirectory(TextModels.Folder(models, search: false));

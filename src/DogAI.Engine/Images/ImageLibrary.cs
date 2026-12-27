@@ -19,9 +19,10 @@ public sealed record ImageFile(string Folder, string RelativePath, string FullPa
     /// </summary>
     /// <remarks>
     /// An Anima checkpoint (M35) is usable as a file; whether it can draw now also depends on Anima's two shared files:
-    /// every list of checkpoints goes through <see cref="CheckpointChoices"/>, which knows.
+    /// every list of checkpoints goes through <see cref="CheckpointChoices"/>, which knows. A Krea 2 or Moss file (M45) is
+    /// not usable until the screens are wired for it (<see cref="CheckpointFamilies.OnScreens"/>): Other files says why.
     /// </remarks>
-    public bool Usable => Misplaced is null &&
+    public bool Usable => Misplaced is null && !CheckpointFamilies.HeldBack(Verdict) &&
         (Kind is ImageFileKind.Checkpoint or ImageFileKind.Lora or ImageFileKind.Vae || (Kind == ImageFileKind.Upscaler && !RelativePath.Contains('/')));
 }
 

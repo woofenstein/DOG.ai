@@ -216,10 +216,26 @@ public sealed record AnimaLook(string? Root, IReadOnlyList<PictureKindFileFound>
 /// Which LoRAs go with which checkpoints (M35). An Anima LoRA is drawn only with an Anima checkpoint, every other LoRA
 /// only with an SDXL one. A hard rule, not a mark: given a LoRA of the other kind, the picture engine fails the whole
 /// picture ("no matching model weights", both ways). Both sides are told from the files' own headers
-/// (<see cref="ImageFileVerdict"/>), never from a settings card, which the owner can edit.
+/// (<see cref="ImageFileVerdict"/>), never from a settings card, which the owner can edit. Since M45 the question is which
+/// kind, not "Anima or not": SDXL, Anima, Krea 2 and Moss each take only their own.
 /// </summary>
 public static class LoraKinds
 {
+    /// <summary>The kind of model a family's checkpoints are: SDXL's four families are one kind, every other family its own.</summary>
+    public static PictureModelKind KindOf(ImageFamily? family) =>
+        family == ImageFamily.Anima ? PictureModelKind.Anima : CheckpointFamilies.Of(family)?.Kind ?? PictureModelKind.Sdxl;
+
+    /// <summary>The kind of checkpoint a LoRA was made for; SDXL for one that says nothing (it is then no other kind's).</summary>
+    public static PictureModelKind KindOf(LoraFacts? lora) => KindOf(lora?.MadeFor);
+
+    /// <summary>The kind a recognised checkpoint is, by its header.</summary>
+    public static PictureModelKind KindOf(ImageFileVerdict checkpoint) =>
+        checkpoint.Kind == ImageFileKind.Checkpoint ? KindOf(checkpoint.Family) : PictureModelKind.Sdxl;
+
+    /// <summary>"Anima", "Krea 2", "Moss" or "SDXL".</summary>
+    public static string NameOf(PictureModelKind kind) =>
+        kind == PictureModelKind.Anima ? AnimaFiles.Name : CheckpointFamilies.Of(kind)?.Name ?? "SDXL";
+
     /// <summary>True for an Anima LoRA: what its tensors say (<see cref="AnimaFiles.IsLora"/>).</summary>
     public static bool IsAnima(LoraFacts? lora) => lora?.MadeFor == ImageFamily.Anima;
 
@@ -227,10 +243,10 @@ public static class LoraKinds
     public static bool IsAnima(ImageFileVerdict checkpoint) => checkpoint is { Kind: ImageFileKind.Checkpoint, Family: ImageFamily.Anima };
 
     /// <summary>True when the LoRA may be drawn with the checkpoint.</summary>
-    public static bool Fits(LoraFacts? lora, ImageFileVerdict checkpoint) => IsAnima(lora) == IsAnima(checkpoint);
+    public static bool Fits(LoraFacts? lora, ImageFileVerdict checkpoint) => KindOf(lora) == KindOf(checkpoint);
 
     /// <summary>The same for a model about to draw, whose kind was taken from its checkpoint's header.</summary>
-    public static bool Fits(LoraFacts? lora, PictureModelKind model) => IsAnima(lora) == (model == PictureModelKind.Anima);
+    public static bool Fits(LoraFacts? lora, PictureModelKind model) => KindOf(lora) == (PictureKinds.Of(model) is null ? model : PictureModelKind.Sdxl);
 
     /// <summary>
     /// The LoRAs of a list that fit the checkpoint, in their order, and how many were left out. Every place that builds
@@ -250,10 +266,12 @@ public static class LoraKinds
     }
 
     /// <summary>What a LoRA was made for, in the words the maker's line uses: "Anima checkpoints" or "SDXL checkpoints".</summary>
-    public static string MadeForName(LoraFacts? lora) => IsAnima(lora) ? "Anima checkpoints" : "SDXL checkpoints";
+    public static string MadeForName(LoraFacts? lora) => NameOf(KindOf(lora)) + " checkpoints";
 
-    /// <summary>Why a LoRA cannot be drawn with a checkpoint of the other kind; a file that is not an Anima LoRA may be anything, so it is only said not to be one.</summary>
-    public static string OtherKind(LoraFacts? lora) => IsAnima(lora) ? "was made for Anima checkpoints" : "wasn’t made for Anima checkpoints";
+    /// <summary>Why a LoRA cannot be drawn with a checkpoint of another kind; one that says nothing may be anything, so it is only said not to be the checkpoint's.</summary>
+    public static string OtherKind(LoraFacts? lora, PictureModelKind checkpoint = PictureModelKind.Anima) => KindOf(lora) != PictureModelKind.Sdxl
+        ? $"was made for {MadeForName(lora)}"
+        : $"wasn’t made for {NameOf(checkpoint)} checkpoints";
 
     /// <summary>The line for LoRAs left out of a picture because they were made for the other kind of checkpoint.</summary>
     /// <param name="name">The one LoRA's name as shown (a value from outside: fill it in through <c>ScreenNames.Value</c> where the line is marked up), or null for several.</param>

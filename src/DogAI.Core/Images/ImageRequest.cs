@@ -23,6 +23,7 @@ public enum ImagePrediction
 /// The folder upscaler files are read from (<see cref="ImageEnlarge.Upscaler"/> names one at its top level), or null.
 /// The engine is pointed at it only while every file in it is one DOG.ai lets it open.
 /// </param>
+/// <param name="TokenizerPath">The text encoder's word list, for a family that needs one given (M45: Moss); null for every other.</param>
 public sealed record ImageModel(
     string CheckpointPath,
     string? LoraFolder = null,
@@ -30,7 +31,8 @@ public sealed record ImageModel(
     ImagePrediction Prediction = ImagePrediction.Auto,
     string? UpscalerFolder = null,
     PictureModelKind Kind = PictureModelKind.Sdxl,
-    string? TextEncoderPath = null);
+    string? TextEncoderPath = null,
+    string? TokenizerPath = null);
 
 /// <summary>A LoRA used for one picture.</summary>
 /// <param name="Path">The file, relative to <see cref="ImageModel.LoraFolder"/> (for example "style/ink.safetensors").</param>

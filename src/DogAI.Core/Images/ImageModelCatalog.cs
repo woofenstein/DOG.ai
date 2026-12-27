@@ -48,7 +48,17 @@ public static class ImageFolders
     /// never decide this from the card, whose family the owner can change.
     /// </summary>
     public static ImageModel ModelFor(string root, string checkpoint, ImageFileVerdict verdict, CheckpointSettings settings) =>
-        LoraKinds.IsAnima(verdict) ? AnimaFiles.ModelFor(root, checkpoint) : ModelFor(root, checkpoint, settings);
+        SharedModelFor(root, checkpoint, LoraKinds.KindOf(verdict)) ?? ModelFor(root, checkpoint, settings);
+
+    /// <summary>
+    /// The model for a checkpoint drawn with files its family shares: Anima (M35), Krea 2 and Moss (M45). Null for an SDXL
+    /// checkpoint, which is loaded from its card. Every place that knows a checkpoint's kind asks here, so a new family is
+    /// loaded the same way everywhere. <paramref name="textEncoder"/> and <paramref name="vae"/> are a kept picture's own.
+    /// </summary>
+    public static ImageModel? SharedModelFor(string root, string checkpoint, PictureModelKind kind, string? textEncoder = null, string? vae = null) =>
+        kind == PictureModelKind.Anima
+            ? AnimaFiles.ModelFor(root, checkpoint, textEncoder ?? AnimaFiles.TextEncoder.FileName, vae ?? AnimaFiles.Vae.FileName)
+            : CheckpointFamilies.Of(kind)?.ModelFor(root, checkpoint, textEncoder, vae);
 }
 
 /// <summary>What is saved: settings the owner changed, by file, and the checkpoint chosen to draw with.</summary>
@@ -154,10 +164,14 @@ public sealed class ImageModelCatalog(IDocumentStore? documents = null)
     /// </summary>
     public CheckpointSettings CheckpointFor(string checkpoint, ImageFileVerdict verdict)
     {
-        var anima = LoraKinds.IsAnima(verdict);
-        if (_doc.Checkpoints.TryGetValue(Normalise(checkpoint), out var saved) && (saved.Family == ImageFamily.Anima) == anima) return saved;
-        return anima ? CheckpointSettings.ForAnima(verdict.Anima ?? AnimaVariant.Base)
-            : CheckpointSettings.ForFamily(verdict.Family ?? ImageFamily.Sdxl, verdict.VPrediction);
+        var kind = LoraKinds.KindOf(verdict);
+        if (_doc.Checkpoints.TryGetValue(Normalise(checkpoint), out var saved) && LoraKinds.KindOf(saved.Family) == kind) return saved;
+        return kind switch
+        {
+            PictureModelKind.Anima => CheckpointSettings.ForAnima(verdict.Anima ?? AnimaVariant.Base),
+            PictureModelKind.Moss => CheckpointSettings.ForMoss(checkpoint),
+            _ => CheckpointSettings.ForFamily(verdict.Family ?? ImageFamily.Sdxl, verdict.VPrediction),
+        };
     }
 
     public bool IsChanged(string checkpoint) => _doc.Checkpoints.ContainsKey(Normalise(checkpoint));

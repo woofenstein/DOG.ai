@@ -188,9 +188,8 @@ public static class ImagesDraw
     /// with Anima's two shared files, whatever the controls' VAE says (it is an SDXL VAE and means nothing to it).
     /// </summary>
     public static ImageModel Model(string imageRoot, string checkpoint, ImageFileVerdict verdict, CheckpointSettings card, ImagesControls controls) =>
-        LoraKinds.IsAnima(verdict)
-            ? AnimaFiles.ModelFor(imageRoot, ImageModelCatalog.Normalise(checkpoint))
-            : ImageFolders.ModelFor(imageRoot, ImageModelCatalog.Normalise(checkpoint), controls.Sampling.Vae, card.Prediction);
+        ImageFolders.SharedModelFor(imageRoot, ImageModelCatalog.Normalise(checkpoint), LoraKinds.KindOf(verdict))
+            ?? ImageFolders.ModelFor(imageRoot, ImageModelCatalog.Normalise(checkpoint), controls.Sampling.Vae, card.Prediction);
 
     /// <summary>
     /// The controls as a checkpoint of this kind draws them (M35): the LoRAs made for the other kind of checkpoint are

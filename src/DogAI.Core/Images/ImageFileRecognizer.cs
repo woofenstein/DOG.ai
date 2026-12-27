@@ -142,6 +142,8 @@ public static class ImageFileRecognizer
 
         // Anima (M35) first: two of its three layouts start "model.diffusion_model." like an SDXL checkpoint's tensors.
         if (AnimaFiles.Checkpoint(header, fileName) is { } anima) return anima;
+        // Krea 2 and Moss (M45) for the same reason.
+        if (CheckpointFamilies.Checkpoint(header) is { } family45) return family45;
 
         if (keys.Any(k => k.StartsWith("model.diffusion_model.", StringComparison.Ordinal)))
         {
@@ -172,6 +174,7 @@ public static class ImageFileRecognizer
                 return new ImageFileVerdict(ImageFileKind.Lora, "Anima LoRA",
                     ImageFamily.Anima, Lora: new LoraFacts(Triggers(meta), CommonTags(meta), ImageFamily.Anima, false));
             }
+            if (CheckpointFamilies.LoraFamily(header) is { } madeFor45) return CheckpointFamilies.Lora(madeFor45, header);
             if (keys.Any(k => k.Contains("double_blocks", StringComparison.Ordinal) || k.Contains("single_blocks", StringComparison.Ordinal) ||
                               k.Contains("single_transformer_blocks", StringComparison.Ordinal)))
                 return Unusable("A Flux LoRA. DOG.ai uses SDXL LoRAs only for now.");

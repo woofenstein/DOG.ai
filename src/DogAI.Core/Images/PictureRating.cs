@@ -113,7 +113,10 @@ public static class PictureRatings
     /// FLUX.2 klein), where a negative prompt does nothing. Where it is empty, only the planner's rating line holds.
     /// </summary>
     public static string KindNegative(PictureKind kind, PictureRating rating) =>
-        KindHoldsByNegative(kind, rating) ? "nudity, nsfw, sexual content, suggestive pose, revealing clothing, underwear, cleavage, gore, blood" : "";
+        KindHoldsByNegative(kind, rating) ? GeneralNegative : "";
+
+    /// <summary>What a model without rating words is asked against at General.</summary>
+    public const string GeneralNegative = "nudity, nsfw, sexual content, suggestive pose, revealing clothing, underwear, cleavage, gore, blood";
 
     /// <summary>True when a negative prompt holds this kind to this rating: General, at real guidance.</summary>
     public static bool KindHoldsByNegative(PictureKind kind, PictureRating rating) => rating == PictureRating.General && KindHoldsByNegative(kind);
@@ -148,6 +151,10 @@ public static class PictureRatings
         var own = Pieces(words);
         foreach (var piece in settings.RatingsOrDefault().Above(rating))
             if (!own.Contains(piece, StringComparer.OrdinalIgnoreCase) && !negative.Contains(piece, StringComparer.OrdinalIgnoreCase)) negative.Add(piece);
+        // Krea 2 and Moss (M45) know no rating words, so General is held as a picture model kind's is: by what it is asked
+        // against, and only at real guidance. In the trial Krea 2 at guidance 1 drew nudity nobody asked for.
+        if (rating == PictureRating.General && CheckpointFamilies.Of(settings.Family) is not null && HoldsByNegative(settings))
+            negative.AddRange(Pieces(GeneralNegative).Where(p => !negative.Contains(p, StringComparer.OrdinalIgnoreCase)));
         return (words, string.Join(", ", negative));
     }
 

@@ -18,6 +18,12 @@ public enum ImageFamily
     /// Illustrious; its own quality, negative and rating words; two or more people written grouped.
     /// </summary>
     Anima,
+
+    /// <summary>Krea 2 (M45): told by the file's own tensors, drawn with shared files (<see cref="CheckpointFamilies"/>). Prompts in sentences.</summary>
+    Krea2,
+
+    /// <summary>Moss (M45), the same way. Prompts in sentences.</summary>
+    Moss,
 }
 
 /// <summary>Which Anima checkpoint a file is, guessed from its name's whole words (M35). It only picks the card's starting numbers.</summary>
@@ -139,6 +145,8 @@ public sealed record CheckpointSettings(
             "",
             "euler_a", null, 25, 7, 2, vPrediction ? ImagePrediction.V : ImagePrediction.Auto),
         ImageFamily.Anima => ForAnima(AnimaVariant.Base),
+        ImageFamily.Krea2 => ForKrea2,
+        ImageFamily.Moss => ForMoss(""),
         _ => new(ImageFamily.Sdxl, PromptStyle.Sentences,
             "", "high quality, detailed",
             "lowres, blurry, worst quality, low quality, watermark, text, signature",
@@ -161,6 +169,25 @@ public sealed record CheckpointSettings(
         variant == AnimaVariant.Aesthetic ? "masterpiece, best quality" : AnimaQuality, "",
         variant == AnimaVariant.Aesthetic ? "worst quality, low quality, artist name, blurry, jpeg artifacts, chromatic aberration" : AnimaNegative,
         "euler", null, variant == AnimaVariant.Turbo ? 10 : 30, variant == AnimaVariant.Turbo ? 1 : 4.5, null, ImagePrediction.Auto);
+
+    /// <summary>
+    /// The starting settings of a Krea 2 checkpoint (M45 step 1, chosen by eye before the trial was stopped): 8 steps at
+    /// guidance 1, where negative words do nothing, so there are none. 5 to 14 steps and three schedulers looked alike;
+    /// "beta" is the supplied files' own. No quality words: the model reads sentences.
+    /// </summary>
+    public static CheckpointSettings ForKrea2 { get; } = new(ImageFamily.Krea2, PromptStyle.Sentences, "", "", "",
+        "euler", "beta", 8, 1, null, ImagePrediction.Auto);
+
+    /// <summary>
+    /// The starting settings of a Moss checkpoint (M45 step 1): its makers' 30 steps at guidance 3, or 15 at guidance 1 for
+    /// a quick one, told by "flex" among its name's whole words. The trial's two files drew alike at the same numbers, so
+    /// the name only picks where the card starts.
+    /// </summary>
+    public static CheckpointSettings ForMoss(string fileName)
+    {
+        var quick = ImageFileRecognizer.Words(Path.GetFileNameWithoutExtension(fileName)).Contains("flex");
+        return new(ImageFamily.Moss, PromptStyle.Sentences, "", "", "", "euler", "simple", quick ? 15 : 30, quick ? 1 : 3, null, ImagePrediction.Auto);
+    }
 
     /// <summary>What is wrong with these settings in plain words, or nothing.</summary>
     public IReadOnlyList<string> Problems()
@@ -190,15 +217,17 @@ public static class FamilyNames
         ImageFamily.NoobAI => "NoobAI",
         ImageFamily.Pony => "Pony",
         ImageFamily.Anima => "Anima",
+        ImageFamily.Krea2 => "Krea 2",
+        ImageFamily.Moss => "Moss",
         _ => "SDXL",
     };
 
     /// <summary>
     /// The families a checkpoint's card may be set to. Anima is never a choice: whether a file is an Anima checkpoint
     /// is its header's word (<see cref="AnimaFiles"/>), so an SDXL card is offered SDXL's families and an Anima
-    /// checkpoint's card only its own.
+    /// checkpoint's card only its own. The same for Krea 2 and Moss (M45).
     /// </summary>
-    public static IReadOnlyList<ImageFamily> Offered(ImageFamily current) => current == ImageFamily.Anima
-        ? [ImageFamily.Anima]
-        : [.. Enum.GetValues<ImageFamily>().Where(f => f != ImageFamily.Anima)];
+    public static IReadOnlyList<ImageFamily> Offered(ImageFamily current) => LoraKinds.KindOf(current) != PictureModelKind.Sdxl
+        ? [current]
+        : [.. Enum.GetValues<ImageFamily>().Where(f => LoraKinds.KindOf(f) == PictureModelKind.Sdxl)];
 }

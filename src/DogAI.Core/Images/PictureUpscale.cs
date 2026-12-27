@@ -38,12 +38,11 @@ public sealed record UpscaleSource(string Checkpoint, string? Vae, ImagePredicti
         : null;
 
     /// <summary>
-    /// The picture's own model, what a redraw loads: an Anima picture's checkpoint with Anima's shared files (M35), any
+    /// The picture's own model, what a redraw loads: an Anima, Krea 2 or Moss picture's checkpoint with its shared files, any
     /// other as an SDXL checkpoint with the picture's VAE and prediction.
     /// </summary>
-    public ImageModel ModelIn(string imageRoot) => Kind == PictureModelKind.Anima
-        ? AnimaFiles.ModelFor(imageRoot, ImageModelCatalog.Normalise(Checkpoint))
-        : ImageFolders.ModelFor(imageRoot, ImageModelCatalog.Normalise(Checkpoint), Vae, Prediction);
+    public ImageModel ModelIn(string imageRoot) => ImageFolders.SharedModelFor(imageRoot, ImageModelCatalog.Normalise(Checkpoint), Kind)
+        ?? ImageFolders.ModelFor(imageRoot, ImageModelCatalog.Normalise(Checkpoint), Vae, Prediction);
 
     /// <summary>
     /// Why a kind's picture cannot be upscaled, in words, or null for an SDXL picture. Redraw larger is a hires fix,
@@ -110,15 +109,16 @@ public static class PictureUpscale
 
     /// <summary>
     /// The sizes Redraw larger can offer for a picture: every scale above the one it has that the request's own rules
-    /// allow. Empty when it is already as large as a redraw goes.
+    /// allow. Empty when it is already as large as a redraw goes. A family may stop sooner (M45: Moss at ×1.5).
     /// </summary>
-    public static IReadOnlyList<RedrawSize> RedrawSizes(ImageRequest request)
+    public static IReadOnlyList<RedrawSize> RedrawSizes(ImageRequest request, PictureModelKind kind = PictureModelKind.Sdxl)
     {
+        var most = CheckpointFamilies.Of(kind)?.MaxHiresScale ?? double.MaxValue;
         var has = request.Hires?.Scale ?? 1;
         // A Small picture is also offered ×1.25 (Normal's size for Tall and Wide): Make larger's choice when ×1.5 would
         // set the chat model aside.
         IEnumerable<double> scales = IsSmall(request) ? [PictureLevels.LargerFallbackScale, .. Scales] : Scales;
-        return [.. scales.Where(s => s > has + 0.01)
+        return [.. scales.Where(s => s > has + 0.01 && s <= most)
             .Select(s => Redraw(request, s))
             .Where(r => r.Seed >= 0 && r.Problems().Count == 0)
             .Select(r => new RedrawSize(r.Hires!.Scale, r.LargestPass.Width, r.LargestPass.Height))];
@@ -144,7 +144,8 @@ public static class PictureUpscale
     }
 
     /// <summary>Why Redraw larger has no size to offer.</summary>
-    public static string NoRedrawSize(ImageRequest request) => request.Hires is { } h && h.Scale >= Scales[^1] - 0.01
+    public static string NoRedrawSize(ImageRequest request, PictureModelKind kind = PictureModelKind.Sdxl) =>
+        request.Hires is { } h && h.Scale >= Math.Min(Scales[^1], CheckpointFamilies.Of(kind)?.MaxHiresScale ?? double.MaxValue) - 0.01
         ? $"This picture is already drawn ×{h.Scale.ToString("0.##", CultureInfo.InvariantCulture)} its first size, as large as a redraw goes."
         : $"A larger redraw would pass {ImageRequest.MaxSide} pixels, the most a picture can be drawn at.";
 

@@ -33,9 +33,8 @@ public sealed record ImagesTry(
     /// <summary>The row to keep in the Images section: this picture as it was drawn. Add a preview before keeping it.</summary>
     public Picture ToKeep() => PictureKinds.Of(Kind) is { } kind
         ? ImagesDraw.KeepAs(kind, Request, new ImageResult([Image], ImageFormat.Webp, Request.Seed))
-        : Kind == PictureModelKind.Anima
-            ? Picture.OfAnima(PictureOwners.Images, PictureOwners.ImagesOwner, Checkpoint, Request, new ImageResult([Image], ImageFormat.Webp, Request.Seed))
-            : ImagesDraw.KeepAs(Checkpoint, Vae, Prediction, Request, new ImageResult([Image], ImageFormat.Webp, Request.Seed));
+        : Picture.OfShared(PictureOwners.Images, PictureOwners.ImagesOwner, Kind, Checkpoint, Request, new ImageResult([Image], ImageFormat.Webp, Request.Seed))
+            ?? ImagesDraw.KeepAs(Checkpoint, Vae, Prediction, Request, new ImageResult([Image], ImageFormat.Webp, Request.Seed));
 
     // Kept beside the picture's bytes, not in the record: a record's fields count when two tries are compared.
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<byte[], string> Addresses = new();

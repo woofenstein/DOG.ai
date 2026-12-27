@@ -735,8 +735,9 @@ public sealed class CardCoordinator : IImageEngine, IVideoEngine
         if (PictureKinds.Of(_images.Model.Kind) is { } kind)
         {
             if (kind.Problems(request) is { Count: > 0 } refused) throw new ImageEngineException(string.Join(" ", refused));
-            if (kind.Memory.FillsCard) return await DrawFillingCardAsync(kind, request, progress, ct).ConfigureAwait(false);
         }
+        if (CheckpointFamilies.Of(_images.Model.Kind)?.Problems(request) is { Count: > 0 } cannot) throw new ImageEngineException(string.Join(" ", cannot));
+        if (FillingOf(_images.Model) is { } filling) return await DrawFillingCardAsync(filling, request, progress, ct).ConfigureAwait(false);
 
         Interlocked.Increment(ref _pictures);
         Changed?.Invoke();
@@ -773,7 +774,7 @@ public sealed class CardCoordinator : IImageEngine, IVideoEngine
     /// (<see cref="PictureKindMemory.PlanFor"/>). Too little of the card, or of the PC's memory, is refused in words
     /// before the engine is asked.
     /// </summary>
-    private async Task<ImageResult> DrawFillingCardAsync(PictureKind kind, ImageRequest request, IProgress<ImageProgress>? progress, CancellationToken ct)
+    private async Task<ImageResult> DrawFillingCardAsync(CardFilling kind, ImageRequest request, IProgress<ImageProgress>? progress, CancellationToken ct)
     {
         Interlocked.Increment(ref _pictures);
         var reached = false;
@@ -808,6 +809,18 @@ public sealed class CardCoordinator : IImageEngine, IVideoEngine
         }
     }
 
+    /// <summary>A picture model that takes the whole card: what it is called and what it needs.</summary>
+    private sealed record CardFilling(string Name, PictureKindMemory Memory);
+
+    /// <summary>
+    /// What fills the card of a model, or null for one that shares it (SDXL, Anima): a picture model kind (M33), or a
+    /// Krea 2 or Moss checkpoint (M45), whose need goes by the checkpoint's size.
+    /// </summary>
+    private CardFilling? FillingOf(ImageModel model) =>
+        PictureKinds.Of(model.Kind) is { Memory.FillsCard: true } kind ? new(kind.Name, kind.Memory)
+        : CheckpointFamilies.Of(model.Kind) is { } family ? new(family.Name, family.MemoryFor(_fileSize(model.CheckpointPath)))
+        : null;
+
     /// <summary>
     /// The picture model kind the door is held closed for after its picture (M33 step 4), or null. Once a kind has drawn,
     /// its engine keeps the model on the card (about 20 GB for Qwen-Image-2512) until it has been idle for two minutes, a
@@ -819,7 +832,7 @@ public sealed class CardCoordinator : IImageEngine, IVideoEngine
     private readonly object _hold = new();
 
     /// <summary>After a kind's picture: keeps this picture's close as the hold while the engine still holds the card, else opens.</summary>
-    private void HoldOrOpen(PictureKind kind)
+    private void HoldOrOpen(CardFilling kind)
     {
         bool keep;
         lock (_hold)
@@ -847,7 +860,7 @@ public sealed class CardCoordinator : IImageEngine, IVideoEngine
     }
 
     /// <summary>True while the picture engine runs a kind that fills the card.</summary>
-    private bool RunsFillingKind() => _images.IsRunning && _images.Model is { } model && PictureKinds.Of(model.Kind) is { Memory.FillsCard: true };
+    private bool RunsFillingKind() => _images.IsRunning && _images.Model is { } model && FillingOf(model) is not null;
 
     /// <summary>True while the door is held closed after a kind's picture (for tests).</summary>
     public bool HoldsDoorForKind
@@ -863,7 +876,7 @@ public sealed class CardCoordinator : IImageEngine, IVideoEngine
     /// (null: the reserve alone). Called while holding a turn. The picture engine itself stays when it already runs this
     /// kind's model: what it holds counts as room, and starting it again costs about a minute.
     /// </summary>
-    private async Task<double?> ClearForKindAsync(PictureKind kind, ImageModel model, IProgress<ImageProgress>? progress, CancellationToken ct)
+    private async Task<double?> ClearForKindAsync(CardFilling kind, ImageModel model, IProgress<ImageProgress>? progress, CancellationToken ct)
     {
         var stopped = Interlocked.Exchange(ref _stoppedLoad, 0) == 1;
         var before = await _meter.ReadAsync(ct).ConfigureAwait(false);
@@ -933,9 +946,12 @@ public sealed class CardCoordinator : IImageEngine, IVideoEngine
         }
         var plan = memory.PlanFor(room);
         // The RAM line is for loading the model: a program that already holds it needs no more (what it holds counts).
-        if (now.FreeRamBytes is { } freeRam)
+        // Counted by what Windows can still commit (M45), a program that has the model on the card already asks for no more:
+        // what it holds is in the reading, and how much of it comes back cannot be told.
+        var loaded = memory.CountsCommit && RunsKind(model) && now.PictureBytes > memory.LeastRoomBytes / 4;
+        if (!loaded && (memory.CountsCommit ? now.FreeHostBytes : now.FreeRamBytes) is { } freeRam)
         {
-            var ram = freeRam + (RunsKind(model) ? now.PictureRamBytes : 0);
+            var ram = freeRam + (!memory.CountsCommit && RunsKind(model) ? now.PictureRamBytes : 0);
             var wants = memory.RamNeedFor(plan);
             if (ram < wants)
             {
@@ -1266,13 +1282,15 @@ public sealed class CardCoordinator : IImageEngine, IVideoEngine
         if (!_chat.IsLoaded) return null;
         // A kind that fills the card never draws beside a chat model (M33).
         if (PictureKinds.Of(model.Kind) is { Memory.FillsCard: true }) return false;
+        // A Krea 2 or Moss checkpoint sets the chat model aside at every size (M45), so no smaller size would keep it.
+        if (CheckpointFamilies.Of(model.Kind) is not null) return null;
         var now = await _meter.ReadAsync(ct).ConfigureAwait(false);
         return PictureMemory.FitsBeside(now, NeedOf(model, request));
     }
 
     /// <summary>What a picture is expected to need at its peak with a model: the one estimate the coordinator decides by.</summary>
     public long NeedOf(ImageModel model, ImageRequest request) =>
-        PictureMemory.Need(ModelBytes(model), LoraBytes(model, request), request);
+        CheckpointFamilies.Of(model.Kind) is { } family ? family.LeastRoomBytes : PictureMemory.Need(ModelBytes(model), LoraBytes(model, request), request);
 
     /// <summary>
     /// The size the memory count takes for the model: an SDXL checkpoint's one file (as before M35), an Anima

@@ -1,5 +1,7 @@
 # M45: Krea 2 and MOSS-Image checkpoints, and editing a picture (approved by the owner 2026-12-27)
 
+**On hold (the owner, 2026-12-27): no pictures are made until the owner lifts it.** Step 1 was stopped part way, step 2 has not started, step 3 is done without drawing. Results are in `docs/PLAN.md`, "M45".
+
 **Why.** The owner (2026-12-27): "add two new image model types: Moss and Krea2", with their checkpoints and LoRAs. Two Krea 2 files (FP8 and BF16) were supplied: "Curious which works better, but the option to use either should be open to the user." The same day: "I want to add image editing", and with the approval: "for editing you may go beyond just those two LoRAs. Download what you need from hugging face to try editing on other checkpoint models."
 
 The owner's file names and the prompts inside the files' metadata stay out of the repo. Below they are described, not named.

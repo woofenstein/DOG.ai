@@ -824,14 +824,14 @@
     /// </summary>
     private async Task<PictureSize> StartSizeAsync(ImageFile checkpoint, CheckpointSettings settings, ImageRequest @base, CancellationToken ct)
     {
-        var size = await PictureLevels.StartSizeAsync(_size, z => FitsAsync(checkpoint.RelativePath, LoraKinds.IsAnima(checkpoint.Verdict), settings, PictureTries.Levelled(@base, _quality, _shape, z), ct));
+        var size = await PictureLevels.StartSizeAsync(_size, z => FitsAsync(checkpoint.RelativePath, LoraKinds.KindOf(checkpoint.Verdict), settings, PictureTries.Levelled(@base, _quality, _shape, z), ct));
         _sizeNote = size != _size ? PictureLevels.StartedSmall : null;
         return size;
     }
 
     /// <summary>Whether a request fits beside the loaded chat model now (null: none is loaded), by the coordinator's own rule.</summary>
-    private Task<bool?> FitsAsync(string checkpoint, bool anima, CheckpointSettings settings, ImageRequest request, CancellationToken ct) =>
-        Coordinator.FitsBesideChatAsync(PictureTries.ModelFor(_root!, checkpoint, settings, anima), request, ct);
+    private Task<bool?> FitsAsync(string checkpoint, PictureModelKind model, CheckpointSettings settings, ImageRequest request, CancellationToken ct) =>
+        Coordinator.FitsBesideChatAsync(PictureTries.ModelFor(_root!, checkpoint, settings, model), request, ct);
 
     /// <summary>The same picture redrawn larger from its seed: ×1.5, or ×1.25 from Small when only that fits beside the chat model.</summary>
     private async Task MakeLargerAsync(PictureTry from)
@@ -842,7 +842,7 @@
         try
         {
             var scale = await PictureLevels.LargerScaleAsync(from.Size,
-                s => FitsAsync(from.Checkpoint, from.Anima, from.Settings, PictureTries.Levelled(from.Base, PictureQuality.Fine, from.Shape, from.Size, s), cts.Token));
+                s => FitsAsync(from.Checkpoint, from.Model, from.Settings, PictureTries.Levelled(from.Base, PictureQuality.Fine, from.Shape, from.Size, s), cts.Token));
             _sizeNote = scale == PictureLevels.LargerFallbackScale ? PictureLevels.LargerFellBack : null;
             await DrawAsync(() => _tries.MakeLargerAsync(_root!, from, scale, Progress(), cts.Token), from.Kind);
         }
@@ -876,7 +876,7 @@
                 return;
             }
             var again = PictureRatings.Reapply(like.Base, like.Settings, _prefs.Rating) with { Seed = -1 };
-            await DrawAsync(() => _tries.DrawAsync(_root!, like.Checkpoint, like.Anima, like.Settings, again, _quality, _shape, like.Size, like.Moment, like.Notes,
+            await DrawAsync(() => _tries.DrawAsync(_root!, like.Checkpoint, like.Model, like.Settings, again, _quality, _shape, like.Size, like.Moment, like.Notes,
                 Progress(), cts.Token, like.Scale, like.Place));
         }
         finally
