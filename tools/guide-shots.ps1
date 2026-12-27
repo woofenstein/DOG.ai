@@ -110,15 +110,16 @@ $forbidden.Add($env:USERNAME)
 foreach ($w in 'D:\DOG.ai', 'dogai-b', $ModelSource, $EngineSource) { $forbidden.Add($w) }
 $mail = (git -C $repo config user.email) 2>$null
 if ($mail) { $forbidden.Add(($mail -split '@')[0]) }
-$linkedFolders = @(@($list.models) + @($list.extraModels.PSObject.Properties | ForEach-Object { $_.Value }) | ForEach-Object { ($_.from -split '\\')[0] })
+$linkedFolders = @(@($list.models) + @($list.extraModels.PSObject.Properties | ForEach-Object { $_.Value }) | ForEach-Object { $_.from -split '\\' })
 foreach ($folder in @($ModelSource) + $AlsoForbid) {
     if (-not (Test-Path $folder)) { continue }
     if ($folder -ne $ModelSource) { $forbidden.Add($folder) }
     Get-ChildItem $folder -Recurse -FollowSymlink -File -Include *.gguf, *.safetensors, *.bin, *.onnx, *.ckpt, *.pt, *.pth, *.wav, *.mp3 -ErrorAction SilentlyContinue |
         ForEach-Object { [IO.Path]::GetFileNameWithoutExtension($_.Name) } |
         Where-Object { $_.Length -ge 8 -and $_ -match '[-_.]' -and $_ -notin $linked } | Sort-Object -Unique | ForEach-Object { $forbidden.Add($_) }
-    # The folders the owner's models sit in are named after their Hugging Face repositories, which Browse can list.
-    Get-ChildItem $folder -Directory | Where-Object { $_.Name.Length -ge 8 -and $_.Name -match '[-_.]' -and $_.Name -notin $linkedFolders -and $_.Name -notin $linked } |
+    # The folders the owner's models sit in are named after their Hugging Face repositories, which Browse can list
+    # (at the top of the models folder, or since 2026-12-24 in its text\chat and text\search).
+    Get-ChildItem $folder, "$folder\text\chat", "$folder\text\search" -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name.Length -ge 8 -and $_.Name -match '[-_.]' -and $_.Name -notin $linkedFolders -and $_.Name -notin $linked } |
         ForEach-Object { $forbidden.Add($_.Name) }
 }
 $forbiddenJson = ConvertTo-Json @($forbidden | Where-Object { $_ } | Sort-Object -Unique) -Compress

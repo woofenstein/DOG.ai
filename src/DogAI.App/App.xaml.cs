@@ -163,6 +163,7 @@ public partial class App : Application
 
             await _services.MigrateDogDatabaseAsync();
             await EnsureFirstRunDefaultsAsync(_services, paths);
+            await TidyTextModelsAsync(_services, paths, log);
             await StartModelServicesAsync(_services, log);
             await _services.GetRequiredService<AppearanceState>().LoadAsync();
             await _services.GetRequiredService<DogAI.Core.Stories.StoryOptions>().LoadAsync();
@@ -409,6 +410,47 @@ public partial class App : Application
         services.AddSingleton<DogAI.Core.Voice.ReadAloud>();
         services.AddSingleton<DogAI.Core.Voice.ReplyVoice>();
         services.AddSingleton<DogAI.Core.Voice.Dictation>();
+    }
+
+    /// <summary>
+    /// Text models of an earlier version go into <c>text\chat</c> and <c>text\search</c>, once; then the saved paths follow
+    /// (at every start: a restored backup can name the old places). Before the download list is read. Never stops DOG.ai
+    /// from starting: what could not be moved works where it is.
+    /// </summary>
+    private static async Task TidyTextModelsAsync(IServiceProvider services, AppPaths paths, Microsoft.Extensions.Logging.ILogger log)
+    {
+        try
+        {
+            var store = services.GetRequiredService<ISettingsStore>();
+            var settings = await store.LoadAsync();
+            var tidied = MayMoveModels(paths, settings.ModelsDirectory)
+                ? await Task.Run(() => TextModelFolders.Tidy(settings.ModelsDirectory, settings.ExtraModelFolders))
+                : null;
+            if (tidied is not null)
+                log.LogInformation("Models folder: {Moved} text model(s) moved into the text folder, {Stayed} left where they were, {Removed} empty folder(s) removed",
+                    tidied.Moved, tidied.Stayed, tidied.Removed);
+            var followed = await TextModelFolders.FollowAsync(store, services.GetRequiredService<IDocumentStore>(), services.GetRequiredService<IModelRecordStore>());
+            if (followed > 0) log.LogInformation("Models folder: {Count} saved path(s) now name the text folder", followed);
+        }
+        catch (Exception e)
+        {
+            log.LogWarning("The models folder could not be tidied: {Reason}", e.GetType().Name);
+        }
+    }
+
+    /// <summary>
+    /// A test run (a data folder named by a variable, or a Debug build) can end up on the owner's real models folder
+    /// without meaning to, so it moves files only in a folder it was told to use.
+    /// </summary>
+    private static bool MayMoveModels(AppPaths paths, string? models)
+    {
+        var told = Environment.GetEnvironmentVariable(AppPaths.ModelsOverrideVariable);
+        if (told is { Length: > 0 }) return models is not null && string.Equals(Path.GetFullPath(told), Path.GetFullPath(models), StringComparison.OrdinalIgnoreCase);
+#if DEBUG
+        return false;
+#else
+        return paths.IsPortable || paths.IsDefaultRoot;
+#endif
     }
 
     private static async Task StartModelServicesAsync(IServiceProvider services, Microsoft.Extensions.Logging.ILogger log)

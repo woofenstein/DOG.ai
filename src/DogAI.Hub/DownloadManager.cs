@@ -276,6 +276,8 @@ public sealed class DownloadManager : IDisposable
             // An archive that arrived but was not unpacked yet is only the download's own leftover.
             if (job.Unpack is not null)
                 foreach (var part in job.Parts.Where(p => p.Done)) TryDelete(Path.Combine(job.Folder, part.FileName));
+            // A folder made only for this download goes with it; one that holds anything, and a standard one, stays.
+            EmptyFolders.Remove(job.Folder);
         }
         await SaveAsync().ConfigureAwait(false);
         Changed?.Invoke();

@@ -9,9 +9,9 @@ using DogAI.Core.Stories;
 static class Content
 {
     // The models the shot list links in (tools/guide-shots.json "models"), as paths inside the models folder.
-    public const string ChatModel = @"Qwen3.5-9B\Qwen3.5-9B-Q8_0.gguf";
+    public const string ChatModel = @"text\chat\Qwen3.5-9B\Qwen3.5-9B-Q8_0.gguf";
     public const string ChatRepo = "unsloth/Qwen3.5-9B-GGUF";
-    public const string SearchModel = "Qwen3-Embedding-0.6B-Q8_0.gguf";
+    public const string SearchModel = @"text\search\Qwen3-Embedding-0.6B-Q8_0.gguf";
     public const string Checkpoint = "illustrious_novaCartoonXL_v60.safetensors";
 
     /// <summary>

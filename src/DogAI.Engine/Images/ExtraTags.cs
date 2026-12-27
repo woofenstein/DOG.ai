@@ -1,3 +1,4 @@
+using DogAI.Core.Models;
 using DogAI.Core.Images;
 
 namespace DogAI.Engine.Images;
@@ -139,6 +140,7 @@ public sealed class ExtraTags
                 var path = PathIn(imageRoot);
                 if (File.Exists(path)) File.Delete(path);
                 if (File.Exists(path + ".adding")) File.Delete(path + ".adding");
+                EmptyFolders.Remove(Path.GetDirectoryName(path)!);
             }
             Set(null, null);
         }

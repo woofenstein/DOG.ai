@@ -138,7 +138,8 @@ public sealed class VideoModelsTests : IDisposable
             {
                 case string s: w.Write(8u); WriteString(w, s); break;
                 case uint n: w.Write(4u); w.Write(n); break;
-                default: throw new ArgumentException("Only strings and uint here.");
+                case bool b: w.Write(7u); w.Write(b); break;
+                default: throw new ArgumentException("Only strings, uint and bool here.");
             }
         }
         w.Write(new byte[64]);

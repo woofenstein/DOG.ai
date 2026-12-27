@@ -7,15 +7,15 @@
   ],
   "models": [
     {
-      "name": "Qwen3.5-9B\\Qwen3.5-9B-Q8_0.gguf",
+      "name": "text\\chat\\Qwen3.5-9B\\Qwen3.5-9B-Q8_0.gguf",
       "from": "Qwen3.5-9B\\Qwen3.5-9B-Q8_0.gguf"
     },
     {
-      "name": "Qwen3.5-9B\\mmproj-F16.gguf",
+      "name": "text\\chat\\Qwen3.5-9B\\mmproj-F16.gguf",
       "from": "Qwen3.5-9B\\mmproj-F16.gguf"
     },
     {
-      "name": "Qwen3-Embedding-0.6B-Q8_0.gguf",
+      "name": "text\\search\\Qwen3-Embedding-0.6B-Q8_0.gguf",
       "from": "Qwen3-Embedding-0.6B-Q8_0.gguf"
     },
     {

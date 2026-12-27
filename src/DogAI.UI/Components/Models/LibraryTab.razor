@@ -405,6 +405,7 @@
         {
             foreach (var part in file.Parts) File.Delete(part);
             foreach (var projector in projectors) File.Delete(projector.Path);
+            TextModels.CleanAfterDelete(await SettingsStore.LoadAsync(), file.Path);
             await Records.DeleteAsync(file.Path);
             var outcome = ModelDefaults.Without(await SettingsStore.LoadAsync(), file.Path);
             _settings = outcome.Settings;

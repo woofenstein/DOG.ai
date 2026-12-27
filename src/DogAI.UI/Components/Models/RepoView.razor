@@ -63,7 +63,7 @@ else
         var pickProjector = ProjectorOf(pick);
         <div class="notice ok">
             <span>Best for this PC: <b>@(pick.Quant ?? pick.Name)</b>, @Sizes.Gb(pick.Size)@(pickProjector is { } pp ? $" {Projectors.WithInput(pp.Size)}" : ""). @fit.Label@(fit.SpeedText is { Length: > 0 } s ? $", about {s.TrimStart('~')}" : "").</span>
-            <DownloadButton Repo="@Repo" Variant="pick" Primary="true" Installed="@Installed.Contains(pick.Main.Path.Split('/')[^1])" Projector="pickProjector" />
+            <DownloadButton Repo="@Repo" Variant="pick" Search="@(_info?.IsEmbedding(pick.Main.Path) == true)" Primary="true" Installed="@Installed.Contains(pick.Main.Path.Split('/')[^1])" Projector="pickProjector" />
         </div>
     }
     else
@@ -94,7 +94,7 @@ else
                     }
                 </div>
                 <FitBadge Fit="fit" />
-                <DownloadButton Repo="@Repo" Variant="v" Primary="best" Installed="@Installed.Contains(v.Main.Path.Split('/')[^1])"
+                <DownloadButton Repo="@Repo" Variant="v" Search="@(_info?.IsEmbedding(v.Main.Path) == true)" Primary="best" Installed="@Installed.Contains(v.Main.Path.Split('/')[^1])"
                                 Fit="fit" Projector="projector" />
             </div>
         }

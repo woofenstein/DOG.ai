@@ -48,6 +48,10 @@ else
     [Parameter, EditorRequired] public string Repo { get; set; } = "";
     [Parameter, EditorRequired] public ModelVariant? Variant { get; set; }
     [Parameter] public string? UseCase { get; set; }
+
+    /// <summary>The model's header says it is a document search model: it goes into <c>text\search</c>.</summary>
+    [Parameter] public bool Search { get; set; }
+
     [Parameter] public bool Primary { get; set; }
     [Parameter] public bool Installed { get; set; }
 
@@ -106,7 +110,7 @@ else
             _error = "No models folder is set.";
             return;
         }
-        var folder = Path.Combine(settings.ModelsDirectory, SafeName(Repo.Split('/')[^1]));
+        var folder = TextModels.ForRepo(settings.ModelsDirectory, Repo, Search || UseCase == ModelDefaults.DocumentSearch);
         var files = Variant.Parts.ToList();
         var withProjector = Projector is { } projector && !File.Exists(Path.Combine(folder, FileName(projector.Path)));
         if (withProjector) files.Add(Projector!);
@@ -150,7 +154,4 @@ else
         t.TotalHours >= 1 ? $"{(int)t.TotalHours} h {t.Minutes} min" : t.TotalMinutes >= 1 ? $"{(int)Math.Ceiling(t.TotalMinutes)} min" : "under a minute";
 
     private static string FileName(string path) => path.Split('/')[^1];
-
-    public static string SafeName(string name) =>
-        string.Concat(name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
 }

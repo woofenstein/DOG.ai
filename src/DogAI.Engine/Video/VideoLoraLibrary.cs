@@ -1,3 +1,4 @@
+using DogAI.Core.Models;
 using System.Collections.Concurrent;
 using DogAI.Core.Images;
 using DogAI.Core.Video;
@@ -101,6 +102,7 @@ public static class VideoLoraLibrary
         {
             if (File.Exists(path)) File.Delete(path);
             Known.TryRemove(path, out _);
+            EmptyFolders.RemoveUp(Path.GetDirectoryName(path)!, root);
             return null;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)

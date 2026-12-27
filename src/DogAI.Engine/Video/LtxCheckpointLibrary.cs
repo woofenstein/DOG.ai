@@ -1,3 +1,4 @@
+using DogAI.Core.Models;
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -461,6 +462,7 @@ public static class LtxCheckpointLibrary
         if (!path.StartsWith(folder, StringComparison.OrdinalIgnoreCase) || relative.Split('/').Any(p => p.StartsWith('.'))) return "That file isn’t in the video checkpoints folder.";
         var copy = DeleteCopy(root, relative);
         var own = DeleteAll([path]);
+        EmptyFolders.RemoveUp(System.IO.Path.GetDirectoryName(path)!, root);
         Known.TryRemove(path, out _);
         return own ?? copy;
     }

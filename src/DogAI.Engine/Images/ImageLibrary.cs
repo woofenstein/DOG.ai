@@ -1,3 +1,4 @@
+using DogAI.Core.Models;
 using System.Collections.Concurrent;
 using DogAI.Core.Images;
 
@@ -143,6 +144,7 @@ public static class ImageLibrary
             foreach (var p in new[] { path, path + ".part", path + ".part.segments" })
                 if (File.Exists(p)) File.Delete(p);
             Known.TryRemove(path, out _);
+            EmptyFolders.RemoveUp(Path.GetDirectoryName(path)!, root);
             return null;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)

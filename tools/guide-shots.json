@@ -1,9 +1,9 @@
 {
   "about": "The user guide's pictures. Read by tools/guide-shots.ps1 (makes them), tools/guide-stale.ps1 (says which are stale) and GuideTests (checks them). Each shot: name (the file name), page (docs/guide/<page>.md, picture in docs/guide/img/<page>/), folder (empty | made-up | none), kind (plain | online | live | window | kept), address (also tells guide-stale which page's screen it shows), shows (more addresses it ends up on, for guide-stale), waitFor (a selector), steps (walkthrough steps), marks (selectors numbered 1, 2, 3 in the picture; marksBeside puts each number left of its ring, not on its corner), volatile (selectors whose pixels change from run to run), width and height, links (sets of extraModels linked in for its run only), env (environment variables for its run), lock (a made-up password: its run is on a folder locked with it), after (steps run once the picture is taken). {home} in a step is the guide folder; its out folder is emptied for every run. kind window = the lock screen of a locked run, taken from the screen. kind kept = taken by hand and kept (Windows' own windows, the first start's downloads); the script leaves those alone.",
   "models": [
-    { "name": "Qwen3.5-9B\\Qwen3.5-9B-Q8_0.gguf", "from": "Qwen3.5-9B\\Qwen3.5-9B-Q8_0.gguf" },
-    { "name": "Qwen3.5-9B\\mmproj-F16.gguf", "from": "Qwen3.5-9B\\mmproj-F16.gguf" },
-    { "name": "Qwen3-Embedding-0.6B-Q8_0.gguf", "from": "Qwen3-Embedding-0.6B-Q8_0.gguf" },
+    { "name": "text\\chat\\Qwen3.5-9B\\Qwen3.5-9B-Q8_0.gguf", "from": "Qwen3.5-9B\\Qwen3.5-9B-Q8_0.gguf" },
+    { "name": "text\\chat\\Qwen3.5-9B\\mmproj-F16.gguf", "from": "Qwen3.5-9B\\mmproj-F16.gguf" },
+    { "name": "text\\search\\Qwen3-Embedding-0.6B-Q8_0.gguf", "from": "Qwen3-Embedding-0.6B-Q8_0.gguf" },
     { "name": "image\\checkpoints\\illustrious_novaCartoonXL_v60.safetensors", "from": "image\\checkpoints\\illustrious_novaCartoonXL_v60.safetensors" },
     { "name": "video\\diffusion_models\\wan2.2_ti2v_5B_fp16.safetensors", "from": "video\\diffusion_models\\wan2.2_ti2v_5B_fp16.safetensors" },
     { "name": "video\\text_encoders\\umt5-xxl-encoder-Q8_0.gguf", "from": "video\\text_encoders\\umt5-xxl-encoder-Q8_0.gguf" },
