@@ -9,7 +9,8 @@ namespace DogAI.Core.Images;
 /// Get models › Pictures, their shared files' row there and on Installed › Pictures, and the lines on a checkpoint's card.
 /// Every figure comes from the family's entry (<see cref="CheckpointFamilies"/>), so none is written twice. Written by
 /// <c>docs/wording.md</c>; a control's name is set apart with <see cref="ScreenNames"/>. By the owner's decision
-/// (2026-12-27) nothing here warns about what these models may draw, and DOG.ai adds no words to a prompt for them.
+/// (2026-12-27) nothing here warns about what these models may draw, DOG.ai adds no words to a prompt for them, and there is no line about a license
+/// (each file's row names its own).
 /// </summary>
 public static class FamilyWords
 {
@@ -39,14 +40,6 @@ public static class FamilyWords
         var large = family.MemoryFor(CheckpointFamily.LargerThanCard + 1).LeastFreeRamBytes;
         return $"A picture also requires {Sizes.Gb(usual)} of free memory (RAM), or {Sizes.Gb(large)} with a checkpoint larger than {Sizes.Gb(CheckpointFamily.LargerThanCard)}.";
     }
-
-    /// <summary>
-    /// The license in a visible line, or null for one that asks nothing (Moss: Apache 2.0). Krea 2's was read whole in M45
-    /// step 1 (the Krea 2 Community License, sections 2.3 and 5.3).
-    /// </summary>
-    public static string? Licence(CheckpointFamily family) => family.Kind == PictureModelKind.Krea2
-        ? "Krea 2’s license is free for personal use, and for commercial use under $1 million a year. The pictures you make are yours."
-        : null;
 
     // ---- The shared files ----
 

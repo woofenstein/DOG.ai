@@ -227,10 +227,8 @@ public class FamilyScreenTests
     }
 
     [Fact]
-    public void The_words_beside_the_families_hold_the_license_and_no_warning_about_what_they_draw()
+    public void The_words_beside_the_families_hold_no_license_line_and_no_warning_about_what_they_draw()
     {
-        Assert.Contains("free for personal use", FamilyWords.Licence(Krea));
-        Assert.Null(FamilyWords.Licence(Moss)); // Apache 2.0 asks nothing
         Assert.Contains("FP8 is the better pick", FamilyWords.About(Krea));
         Assert.DoesNotContain("better pick", FamilyWords.About(Moss));
         Assert.Contains(Sizes.Gb(Krea.LeastRoomBytes), FamilyWords.Requires(Krea));
@@ -244,7 +242,7 @@ public class FamilyScreenTests
         }
         var page = Read("Components", "Models", "PictureDownloads.razor");
         Assert.Contains("@foreach (var family in CheckpointFamilies.Shown)", page);
-        Assert.Contains("<Warn id=\"@($\"{family.Id}-license\")\">@licence</Warn>", page);
+        Assert.DoesNotContain("{family.Id}-license", page); // the owner took the line out, 2026-12-27
         Assert.Contains("<FamilyShared Family=\"family\" OnChanged=\"ScanAsync\" />", page);
         Assert.Equal(CheckpointFamilies.OnScreens ? CheckpointFamilies.All : [], CheckpointFamilies.Shown);
         Assert.Equal(CheckpointFamilies.OnScreens ? "Portraits need an SDXL, Anima, Krea 2 or Moss checkpoint." : "Portraits need an SDXL or Anima checkpoint.", PictureKindDownloads.PortraitsNeed);
