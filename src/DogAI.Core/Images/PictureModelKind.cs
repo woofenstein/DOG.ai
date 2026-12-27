@@ -149,6 +149,7 @@ public sealed record PictureKindTakes(bool Loras, bool Hires, bool ClipSkip, boo
 /// The memory lines are held against the smaller of free RAM and what Windows can still commit
 /// (<see cref="CardMemory.FreeHostBytes"/>), as a video model kind's are; false: against free RAM alone. M45.
 /// </param>
+/// <param name="AlwaysTold">The engine gets a plan in numbers with the whole card free too, never the reserve alone (M45).</param>
 public sealed record PictureKindMemory(
     bool FillsCard,
     string? PlanSwitch,
@@ -157,7 +158,8 @@ public sealed record PictureKindMemory(
     long LeastPlanBytes,
     long LeastFreeRamBytes,
     long PlanRamBytes,
-    bool CountsCommit = false)
+    bool CountsCommit = false,
+    bool AlwaysTold = false)
 {
     private const double GiB = 1L << 30;
 
@@ -168,7 +170,7 @@ public sealed record PictureKindMemory(
     /// seed draws the same picture at every plan (M33 step 2: plans of 12 to 19.5 GiB beside another program).
     /// </summary>
     public double? PlanFor(long roomBytes) =>
-        PlanSwitch is null || roomBytes >= WholeCardFreeBytes ? null : Math.Floor((roomBytes - ReserveBytes) / GiB * 10) / 10;
+        PlanSwitch is null || (!AlwaysTold && roomBytes >= WholeCardFreeBytes) ? null : Math.Floor((roomBytes - ReserveBytes) / GiB * 10) / 10;
 
     /// <summary>True when <paramref name="roomBytes"/> free is enough to draw at all: the whole card, or a plan of at least <see cref="LeastPlanBytes"/>.</summary>
     /// <remarks>Without a plan switch there is no smaller way to draw: the whole card or nothing.</remarks>

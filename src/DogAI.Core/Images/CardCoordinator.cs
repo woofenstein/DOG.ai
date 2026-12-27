@@ -956,13 +956,13 @@ public sealed class CardCoordinator : IImageEngine, IVideoEngine
             if (ram < wants)
             {
                 Noted?.Invoke($"{kind.Name} needs about {Gb(wants)} of RAM free {(plan is { } p ? $"with a plan of {memory.PlanText(p)} GB" : "with the whole card")}; {moved}, and only {Gb(ram)} is free, so the picture was not drawn.");
-                throw new ImageEngineException(plan is null
+                throw new ImageEngineException(plan is null || room >= memory.WholeCardFreeBytes
                     ? $"{kind.Name} needs about {Gb(wants)} of free memory (RAM), and only {Gb(ram)} is free. Close other programs, then try again."
                     : $"Another program is using {Gb(now.TotalBytes - room)} of the graphics card. Beside it, {kind.Name} needs about {Gb(wants)} of free memory (RAM), and only {Gb(ram)} is free. Close that program or others, then try again.");
             }
         }
         Noted?.Invoke(plan is { } given
-            ? $"{kind.Name} fills the card; {moved}. Only {Gb(room)} is free (something else holds part of the card), so the picture engine was told to plan with {memory.PlanText(given)} GB."
+            ? $"{kind.Name} fills the card; {moved}. {(room < memory.WholeCardFreeBytes ? $"Only {Gb(room)} is free (something else holds part of the card)" : $"{Gb(room)} is free")}, so the picture engine was told to plan with {memory.PlanText(given)} GB."
             : $"{kind.Name} fills the card; {moved}. {Gb(room)} is free.");
         return plan;
 
@@ -1290,7 +1290,7 @@ public sealed class CardCoordinator : IImageEngine, IVideoEngine
 
     /// <summary>What a picture is expected to need at its peak with a model: the one estimate the coordinator decides by.</summary>
     public long NeedOf(ImageModel model, ImageRequest request) =>
-        CheckpointFamilies.Of(model.Kind) is { } family ? family.LeastRoomBytes : PictureMemory.Need(ModelBytes(model), LoraBytes(model, request), request);
+        CheckpointFamilies.Of(model.Kind) is not null ? CheckpointFamily.WholeCard : PictureMemory.Need(ModelBytes(model), LoraBytes(model, request), request);
 
     /// <summary>
     /// The size the memory count takes for the model: an SDXL checkpoint's one file (as before M35), an Anima

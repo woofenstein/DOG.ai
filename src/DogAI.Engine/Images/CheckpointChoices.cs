@@ -94,5 +94,5 @@ public sealed record CheckpointChoices(IReadOnlyList<ImageFile> Offered, IReadOn
     /// takes the card for itself (M45), so no chat model fits beside its pictures.
     /// </summary>
     public long CardNeed(ImageFile checkpoint) =>
-        CheckpointFamilies.Of(LoraKinds.KindOf(checkpoint.Verdict))?.LeastRoomBytes ?? BesidePictures.PictureNeed(ModelBytes(checkpoint));
+        CheckpointFamilies.Of(LoraKinds.KindOf(checkpoint.Verdict)) is not null ? CheckpointFamily.WholeCard : BesidePictures.PictureNeed(ModelBytes(checkpoint));
 }

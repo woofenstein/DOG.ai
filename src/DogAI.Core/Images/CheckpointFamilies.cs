@@ -15,7 +15,6 @@ namespace DogAI.Core.Images;
 /// <param name="Folder">The folder of the shared files inside the image models folder.</param>
 /// <param name="UseCase">The use case of the shared files' download in the downloads list.</param>
 /// <param name="Shared">The shared files, in the order the engine is given them, each with its switch.</param>
-/// <param name="LeastRoomBytes">The least the card must have free once DOG.ai made way (<see cref="CheckpointFamilies"/> says how sure it is).</param>
 /// <param name="MaxHiresScale">The most a hires fix may enlarge; more is refused in words.</param>
 public sealed record CheckpointFamily(
     PictureModelKind Kind,
@@ -25,7 +24,6 @@ public sealed record CheckpointFamily(
     string Folder,
     string UseCase,
     IReadOnlyList<PictureKindFile> Shared,
-    long LeastRoomBytes,
     double MaxHiresScale)
 {
     private const long Gb = 1L << 30;
@@ -45,15 +43,24 @@ public sealed record CheckpointFamily(
     /// <summary>
     /// What a picture needs of the card and of the PC's memory, by the checkpoint's size. Memory is what Windows can still
     /// commit or free RAM, whichever is smaller (<see cref="PictureKindMemory.CountsCommit"/>): what a program puts on the
-    /// card is charged to it. In M45's trial a checkpoint that fits the card took about 21 GB of it, the BF16 Krea 2 file
-    /// about 43 GB with its first picture.
+    /// card is charged to it. Measured in the app (M45 step 4) with a picture at Normal, then one with a LoRA made 1.5 times
+    /// larger: a checkpoint that fits the card took up to 29 GB of it, the BF16 Krea 2 file up to 45 GB.
+    /// <b>The engine is always told how much of the card it may use</b> (<c>--max-vram</c>: what is free less 3 GB). It
+    /// can't see what other programs hold, and left to itself it filled the card to 23.9 GB even with nothing else on it.
+    /// At every limit tried, 9 GB and up, the pictures are the same byte for byte and take at most a third longer.
     /// </summary>
     public PictureKindMemory MemoryFor(long checkpointBytes)
     {
-        var host = checkpointBytes > LargerThanCard ? 46 * Gb : 24 * Gb;
-        return new PictureKindMemory(FillsCard: true, PlanSwitch: null, ReserveBytes: 0, WholeCardFreeBytes: LeastRoomBytes,
-            LeastPlanBytes: 0, LeastFreeRamBytes: host, PlanRamBytes: host, CountsCommit: true);
+        var host = checkpointBytes > LargerThanCard ? 46 * Gb : 30 * Gb;
+        return new PictureKindMemory(FillsCard: true, PlanSwitch: "--max-vram", ReserveBytes: 3 * Gb, WholeCardFreeBytes: WholeCard,
+            LeastPlanBytes: 9 * Gb, LeastFreeRamBytes: host, PlanRamBytes: host, CountsCommit: true, AlwaysTold: true);
     }
+
+    /// <summary>With this much of the card free a picture takes what it likes. No chat model fits beside that, so one is always set aside.</summary>
+    public const long WholeCard = 21 * Gb;
+
+    /// <summary>The least the card must have free once DOG.ai made way, for any checkpoint of the family.</summary>
+    public long LeastRoomBytes => MemoryFor(0).LeastRoomBytes;
 
     /// <summary>What a checkpoint of this family cannot draw in the request, in plain words, or nothing.</summary>
     public IReadOnlyList<string> Problems(ImageRequest request)
@@ -118,23 +125,21 @@ public sealed record CheckpointFamily(
 }
 
 /// <summary>
-/// Krea 2 and Moss (M45). Files, settings and numbers come from M45 step 1's trial on the pinned engine (docs/PLAN.md),
-/// which was stopped before its memory runs (the owner, 2026-12-27: no more pictures).
-/// <b>So the card and memory lines are cautious guesses from pictures drawn on a nearly free card</b> (22.8 to 23.2 GB free;
-/// the engine held up to 21.9 GB): they refuse sooner than they may need to, and must be measured before
-/// <see cref="OnScreens"/> is turned on.
+/// Krea 2 and Moss (M45). Files and settings come from M45 step 1's trial on the pinned engine, the card and memory lines
+/// from step 4's runs in the app beside another program (docs/PLAN.md). Without a told limit
+/// the engine fills the card as if it were alone: beside a program that left it 15 GB, Moss stalled the PC and then
+/// <b>took the graphics driver down with Windows</b> (2026-12-27). So a limit is always told
+/// (<see cref="CheckpointFamily.MemoryFor"/>); never take it away.
 /// </summary>
 public static class CheckpointFamilies
 {
     private const long Gb = 1L << 30;
 
     /// <summary>
-    /// False while the memory lines are guesses: the files are recognised, but every list of checkpoints and LoRAs leaves
-    /// them out, Other files says why, and nothing of the families is shown. The screens are wired since M45 step 4 (every
-    /// place asks which kind a checkpoint is, never "is it Anima?") and are all behind this one line. Before turning it on
-    /// the memory lines must be measured in the app (<see cref="CheckpointFamily.MemoryFor"/>, LeastRoomBytes).
+    /// The one switch all of the families' screens are behind: on since the memory lines were measured in the app (M45 step
+    /// 4). Off, the files are recognised, every list of checkpoints and LoRAs leaves them out and Other files says why.
     /// </summary>
-    public static bool OnScreens => false;
+    public static bool OnScreens => true;
 
     /// <summary>The families the screens show: all of them, or none while <see cref="OnScreens"/> is false.</summary>
     public static IReadOnlyList<CheckpointFamily> Shown => OnScreens ? All : [];
@@ -152,7 +157,6 @@ public static class CheckpointFamilies
                 "--llm", [".gguf"], new PictureFileSign(Architecture: "qwen3vl", EmbeddingLength: 2560)),
             PictureKinds.QwenImage.File(PictureFileRole.Vae),
         ],
-        LeastRoomBytes: 22 * Gb,
         MaxHiresScale: 4);
 
     /// <summary>
@@ -172,7 +176,6 @@ public static class CheckpointFamilies
                 "--tokenizer", [".json"], new PictureFileSign(PinnedOnly: true)),
             PictureKinds.Flux2Klein4B.File(PictureFileRole.Vae),
         ],
-        LeastRoomBytes: 22 * Gb,
         MaxHiresScale: 1.5);
 
     public static IReadOnlyList<CheckpointFamily> All { get; } = [Krea2, Moss];

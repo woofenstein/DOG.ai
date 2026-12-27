@@ -383,7 +383,7 @@ public sealed class ImageServer : IImageEngine, IDisposable
     {
         if (PictureKinds.Of(model.Kind) is { } kind) return KindArguments(kind, model, port, blankPage, plan);
         if (model.Kind == PictureModelKind.Anima) return AnimaArguments(model, port, blankPage);
-        if (CheckpointFamilies.Of(model.Kind) is { } family) return FamilyArguments(family, model, port, blankPage);
+        if (CheckpointFamilies.Of(model.Kind) is { } family) return FamilyArguments(family, model, port, blankPage, plan);
         var args = new List<string>
         {
             "--listen-ip", "127.0.0.1", "--listen-port", port.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -428,9 +428,10 @@ public sealed class ImageServer : IImageEngine, IDisposable
     /// The start arguments for a Krea 2 or Moss checkpoint (M45), as M45 step 1 started the engine: the same listening,
     /// page, time-to-live and metadata switches as SDXL's, the diffusion model, the family's shared files with the switches
     /// its table names, the LoRA folder and how LoRAs are applied (<see cref="CheckpointFamilies.Switches"/>), and the
-    /// upscalers folder by SDXL's rule. No <c>--max-vram</c>: every picture of the trial was drawn without one.
+    /// upscalers folder by SDXL's rule. Last, always, how much of the card it may use (M45 step 4: without it the engine
+    /// filled the card, and once crashed the graphics driver).
     /// </summary>
-    private static IReadOnlyList<string> FamilyArguments(CheckpointFamily family, ImageModel model, int port, string blankPage)
+    private static IReadOnlyList<string> FamilyArguments(CheckpointFamily family, ImageModel model, int port, string blankPage, double? plan)
     {
         var args = new List<string>
         {
@@ -443,6 +444,8 @@ public sealed class ImageServer : IImageEngine, IDisposable
         if (model.LoraFolder is { } loras) args.AddRange(["--lora-model-dir", loras]);
         args.AddRange(CheckpointFamilies.Switches);
         if (model.UpscalerFolder is { } upscalers) args.AddRange(["--hires-upscalers-dir", upscalers]);
+        var memory = family.MemoryFor(0); // the switch and the reserve are the same for every size
+        args.AddRange([memory.PlanSwitch!, memory.PlanText(plan)]);
         return args;
     }
 

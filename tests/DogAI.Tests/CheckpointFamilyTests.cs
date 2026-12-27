@@ -119,18 +119,18 @@ public sealed class CheckpointFamilyTests : IDisposable
     }
 
     [Fact]
-    public void Until_the_memory_lines_are_measured_the_files_are_recognised_but_not_offered()
+    public void Since_the_memory_lines_were_measured_the_files_are_offered_once_their_shared_files_are_here()
     {
-        Assert.False(CheckpointFamilies.OnScreens, "The screens are ready (M45 step 4). Turn this on only once the memory lines are measured in the app.");
+        Assert.True(CheckpointFamilies.OnScreens);
         static ImageFile File(string folder, ImageFileVerdict v) => new(folder, "f.safetensors", Root + @"\" + folder + @"\f.safetensors", 1, v, null);
-        Assert.False(File(ImageFolders.Checkpoints, KreaCheckpoint).Usable);
-        Assert.False(File(ImageFolders.Checkpoints, MossCheckpoint).Usable);
-        Assert.False(File(ImageFolders.Loras, Verdict(KreaLora())).Usable);
+        Assert.True(File(ImageFolders.Checkpoints, KreaCheckpoint).Usable);
+        Assert.True(File(ImageFolders.Checkpoints, MossCheckpoint).Usable);
+        Assert.True(File(ImageFolders.Loras, Verdict(KreaLora())).Usable);
         Assert.True(File(ImageFolders.Loras, Verdict(SdxlLora)).Usable);
         Assert.True(File(ImageFolders.Loras, Verdict(AnimaLora)).Usable);
-        Assert.Equal("A Krea 2 checkpoint, BF16. DOG.ai can’t draw with Krea 2 checkpoints yet.", KreaCheckpoint.Note);
-        Assert.Equal("A Moss LoRA. DOG.ai can’t draw with Moss LoRAs yet.", Verdict(MossLora).Note);
-        // So no list of checkpoints holds one.
+        Assert.Equal("Krea 2 checkpoint, BF16", KreaCheckpoint.Note);
+        Assert.Equal("Moss LoRA", Verdict(MossLora).Note);
+        // No list of checkpoints holds one while its shared files are missing.
         Assert.Empty(CheckpointChoices.Of(Root, [File(ImageFolders.Checkpoints, KreaCheckpoint)]).Offered);
     }
 
@@ -196,7 +196,7 @@ public sealed class CheckpointFamilyTests : IDisposable
             "--llm", @"D:\m\image\krea2\Qwen3VL-4B-Instruct-Q8_0.gguf",
             "--vae", @"D:\m\image\krea2\qwen_image_vae.safetensors",
             "--lora-model-dir", @"D:\m\image\loras", "--lora-apply-mode", "forward",
-            "--hires-upscalers-dir", @"D:\m\image\upscalers",
+            "--hires-upscalers-dir", @"D:\m\image\upscalers", "--max-vram", "12.4",
         ], ImageServer.Arguments(krea, 41234, "b.html", plan: 12.4));
         Assert.Equal(
         [
@@ -205,7 +205,7 @@ public sealed class CheckpointFamilyTests : IDisposable
             "--llm", @"D:\m\image\moss\Qwen3.5-9B-Q8_0.gguf",
             "--tokenizer", @"D:\m\image\moss\qwen3.5-tokenizer.json",
             "--vae", @"D:\m\image\moss\flux2-vae.safetensors",
-            "--lora-model-dir", @"D:\m\image\loras", "--lora-apply-mode", "forward",
+            "--lora-model-dir", @"D:\m\image\loras", "--lora-apply-mode", "forward", "--max-vram", "-3",
         ], ImageServer.Arguments(Moss.ModelFor(Root, "m.safetensors") with { UpscalerFolder = null }, 41234, "b.html"));
     }
 
@@ -312,7 +312,7 @@ public sealed class CheckpointFamilyTests : IDisposable
         Assert.Null(await coordinator.FitsBesideChatAsync(model, Lighthouse));
         await coordinator.DrawAsync(Lighthouse);
         Assert.True(chat.IsResting);
-        Assert.Equal([(double?)null], images.Plans);
+        Assert.Equal([(double?)20], images.Plans); // 23 GB free once the chat model left, less the reserve
         Assert.True(coordinator.HoldsDoorForKind); // guests stay off while the idle engine still holds the card
         // The next one keeps the running engine, though little is left to commit while it holds the model.
         await coordinator.DrawAsync(Lighthouse);
@@ -324,14 +324,14 @@ public sealed class CheckpointFamilyTests : IDisposable
     {
         var (crowded, chat, images, card) = Rig(13 * Gb);
         await crowded.LoadAsync(Moss.ModelFor(Root, "m.safetensors"));
-        card.Other = 3 * Gb;
+        card.Other = 13 * Gb;
         var refused = await Assert.ThrowsAsync<ImageEngineException>(() => crowded.DrawAsync(Lighthouse));
-        Assert.Contains("Moss needs about 22", refused.Message);
+        Assert.Contains("Moss needs about 12", refused.Message);
         Assert.True(chat.IsLoaded);
         Assert.Empty(images.Plans);
 
         // What counts is what Windows can still commit, and a file larger than the card needs far more of it.
-        Assert.Equal((24 * Gb, 46 * Gb), (Krea.MemoryFor(18_638_101_510).LeastFreeRamBytes, Krea.MemoryFor(25_640_200_688).LeastFreeRamBytes));
+        Assert.Equal((30 * Gb, 46 * Gb), (Krea.MemoryFor(18_638_101_510).LeastFreeRamBytes, Krea.MemoryFor(25_640_200_688).LeastFreeRamBytes));
         var (large, _, drawn, memory) = Rig(25_640_200_688);
         await large.LoadAsync(Krea.ModelFor(Root, "k.safetensors"));
         memory.FreeCommit = 40 * Gb;

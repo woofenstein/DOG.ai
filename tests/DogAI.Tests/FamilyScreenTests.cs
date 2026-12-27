@@ -99,7 +99,7 @@ public class FamilyScreenTests
         }
         Assert.False(Directory.Exists(root), "looking creates nothing");
         // No chat model fits beside a picture that takes the card for itself.
-        Assert.Equal(Krea.LeastRoomBytes, choices.CardNeed(krea));
+        Assert.Equal(CheckpointFamily.WholeCard, choices.CardNeed(krea));
         Assert.Equal(BesidePictures.PictureNeed(1), choices.CardNeed(sdxl));
     }
 
