@@ -1,6 +1,8 @@
 # DOG.ai (Dynamic Output Generator) — Build Plan
 
-## Status (updated 2026-12-24)
+## Status (updated 2026-12-27)
+
+- **M45 planned and approved (2026-12-27). No app code.** Next: step 1, the drawing trial. The plan is `docs/superpowers/specs/2026-12-27-krea2-moss-design.md`. The files both trials need are in `D:\dogai-b-data\m45\models` (checked against their published SHA-256; the lists are `fetch.sh` and `fetch2.sh` beside it) and in M33's scratch (`D:\dogai-b-data\m33\models`, `D:\dogai-b-data\m33s3\kinds`). The owner's checkpoints and LoRAs are in `D:\dogai-additionals`, read only.
 
 - **Model folders: text models grouped, no empty folders left (owner, 2026-12-24), built and checked in the app.** Design: `docs/superpowers/specs/2026-12-24-model-folders-design.md`. Text models go to `text\chat` and `text\search`; the first start moves the old ones and removes the empty folders; saved paths follow; deleting a model or canceling a download takes its empty folder along (pictures and video too).
   - *Seen in the app:* a folder set up by the build before (defaults, a benchmark, a paused download, empty folders), then this build on it: 3 moved, 3 empty folders gone, defaults, the benchmark's figure and the paused download (25%) kept, the General default loaded from its new place; a second start moved nothing; the download canceled and the model deleted, both folders gone. 2,668 tests pass.
@@ -1700,8 +1702,22 @@ Each ends with a runnable app, passing tests, and a git commit.
 | M42 | One look | Workbench dark only (the owner, 2026-12-17: "streamline by cutting the fat"). The last commit with all six looks tagged first, with a note on how to bring them back; Fireside, Playhouse and Workbench light removed with their shells, rules and choices; saved settings with another look open in Workbench dark. After M40. Details below. Chosen by the owner 2026-12-17 |
 | M43 | UI scaling | Ctrl+scroll zoom blurs the drawn icons and graphics: the cause found at 125, 150 and 200 %, fixed at its source, then an **Interface size** setting (Ctrl+= / Ctrl+− / Ctrl+0 and Ctrl+scroll following it). After M42. Details below. Chosen by the owner 2026-12-17 |
 | M44 | Natural wording | Labels, tabs, buttons and help that read less stiffly ("Make" → "Create", "Kept" → "Saved", shorter ⓘ text): a rename table for the owner's yes, then the renames and the rewording area by area, as in M32. After M43. Details below. Chosen by the owner 2026-12-17 |
+| M45 | Krea 2 and MOSS-Image checkpoints, and editing a picture | Two new checkpoint families the owner drops into the checkpoints folder, as Anima's are, in FP8 or BF16, with their LoRAs; and an **Edit** tab in Images that changes a picture by a plain instruction or puts its person into a new scene. Two trials first: drawing, then editing (Qwen-Image-Edit-2511, FLUX.2 klein, Qwen Image 2.1, Krea 2 and Moss with editing LoRAs). Six steps. After M44. Plan: `docs/superpowers/specs/2026-12-27-krea2-moss-design.md`. Approved by the owner 2026-12-27 |
 
 Possible later additions, not planned: **bring the user guide up to date** (the owner, 2026-12-12: first chosen as the next milestone, then set aside for the tour; its scope is **only what's out of date**: every flagged line and picture, and American spelling, with no pages or pictures for the features added since M28, which the tour explains; the owner's yes to download Qwen3.5 9B again for its pictures stands, and M39 step 1 does that download; "Guide changes waiting" in the Status is its list); local OpenAI-compatible API for other tools; a comic page of several pictures from a story's passages (after M34); how a line is said by a cloned voice (tone, emotion; the owner asked on 2026-12-06 whether it exists: it does not, and nothing about it has been tried). (Image understanding became M17; lettering became M34; a speed for the voices became M36.)
+
+## M45: Krea 2 and MOSS-Image checkpoints, and editing a picture (planned with the owner 2026-12-27; after M44)
+
+**The plan is `docs/superpowers/specs/2026-12-27-krea2-moss-design.md`** (what was found, approaches, defaults, the bars, what each trial answers). Each step's results are written here.
+
+| # | Step | Model / effort |
+|---|---|---|
+| 1 | **Trial: drawing** (no app code) | Opus 5.6, high |
+| 2 | **Trial: editing** (no app code) | Opus 5.6, high |
+| 3 | **Core, storage and engine** | Opus 5.6, high |
+| 4 | **Screens: drawing** | Opus 5.6, medium |
+| 5 | **Editing** | Opus 5.6, high |
+| 6 | **Finish** | Opus 5.6, medium |
 
 ## M44: Natural wording (chosen by the owner 2026-12-17; after M43)
 
