@@ -29,16 +29,15 @@ public static class FamilyWords
         $"DOG.ai has no {family.Name} checkpoint to download. Put a .safetensors file in the checkpoints folder, then look in {ScreenNames.Name(ModelsPlaces.PicturesName)}. " +
         $"{family.Name} LoRAs work only with {family.Name} checkpoints.";
 
-    /// <summary>What a picture takes, in a visible line: these checkpoints never share the card with a chat model.</summary>
+    /// <summary>What a picture takes, in a visible line: the card, and the PC's memory, which is often the tighter one.</summary>
     public static string Requires(CheckpointFamily family) =>
-        $"Requires {Sizes.Gb(family.LeastRoomBytes)} of free graphics memory. DOG.ai sets the chat model aside for each picture.";
+        $"Requires {Sizes.Gb(family.LeastRoomBytes)} of free graphics memory and {Sizes.Gb(family.MemoryFor(0).LeastFreeRamBytes)} of free memory (RAM).";
 
-    /// <summary>Behind that line's ⓘ: the PC's memory, which a large checkpoint needs more of.</summary>
+    /// <summary>Behind that line's ⓘ: a large checkpoint's memory, and that the chat model makes way.</summary>
     public static string RequiresMore(CheckpointFamily family)
     {
-        var usual = family.MemoryFor(0).LeastFreeRamBytes;
         var large = family.MemoryFor(CheckpointFamily.LargerThanCard + 1).LeastFreeRamBytes;
-        return $"A picture also requires {Sizes.Gb(usual)} of free memory (RAM), or {Sizes.Gb(large)} with a checkpoint larger than {Sizes.Gb(CheckpointFamily.LargerThanCard)}.";
+        return $"A checkpoint larger than {Sizes.Gb(CheckpointFamily.LargerThanCard)} requires {Sizes.Gb(large)} of free memory. DOG.ai sets the chat model aside for each picture.";
     }
 
     // ---- The shared files ----

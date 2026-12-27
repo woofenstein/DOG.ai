@@ -161,7 +161,7 @@ public static class CheckpointFamilies
 
     /// <summary>
     /// Moss: the Qwen3.5 9B text encoder with its tokenizer (the engine has another one built in) and FLUX.2's VAE. A hires
-    /// fix of ×2 gave a red, soft face in the trial and its cause was not found, so ×1.5 is the most.
+    /// fix of ×2 turns skin red to orange (seen in the trial and again in the app with both checkpoints), so ×1.5 is the most.
     /// </summary>
     public static CheckpointFamily Moss { get; } = new(
         PictureModelKind.Moss, ImageFamily.Moss, "moss", "Moss", "moss", "moss-files",

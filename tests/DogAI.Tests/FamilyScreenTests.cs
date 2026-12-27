@@ -232,6 +232,7 @@ public class FamilyScreenTests
         Assert.Contains("FP8 is the better pick", FamilyWords.About(Krea));
         Assert.DoesNotContain("better pick", FamilyWords.About(Moss));
         Assert.Contains(Sizes.Gb(Krea.LeastRoomBytes), FamilyWords.Requires(Krea));
+        Assert.Contains(Sizes.Gb(Krea.MemoryFor(0).LeastFreeRamBytes), FamilyWords.Requires(Krea));
         Assert.Contains(Sizes.Gb(Krea.MemoryFor(26L << 30).LeastFreeRamBytes), FamilyWords.RequiresMore(Krea));
         foreach (var family in CheckpointFamilies.All)
         {
