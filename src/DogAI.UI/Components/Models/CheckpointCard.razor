@@ -15,6 +15,10 @@
         {
             <Hint Inline id="card-anima-family">DOG.ai tells an Anima checkpoint by the file itself, so its family can’t be changed.</Hint>
         }
+        else if (Shared is { } told)
+        {
+            <Hint Inline id="card-family-fixed">@FamilyWords.CardFamily(told)</Hint>
+        }
         else
         {
             <Hint Inline>Changing it fills in that family’s starting settings below.</Hint>
@@ -52,7 +56,7 @@
                 </label>
             }
         </div>
-        <Hint Inline><Marked Text="@(Anima ? AnimaWords.RatingSource : RatingSource(Draft.Family))" /></Hint>
+        <Hint Inline><Marked Text="@(Anima ? AnimaWords.RatingSource : Shared is { } rated ? FamilyWords.RatingSource(rated) : RatingSource(Draft.Family))" /></Hint>
     </div>
     <label>
         Sampler
@@ -80,7 +84,7 @@
         Steps
         <input class="field" type="number" name="steps" min="@CheckpointSettings.MinSteps" max="@CheckpointSettings.MaxSteps" value="@Draft.Steps"
                @onchange="e => { if (int.TryParse(Text(e), out var n)) Set(Draft with { Steps = n }); }" />
-        <Hint Inline>More steps take longer. 25 to 30 is usual.</Hint>
+        <Hint Inline>@(Shared is { } stepped ? FamilyWords.Steps(stepped) : "More steps take longer. 25 to 30 is usual.")</Hint>
         @if (Draft.Steps <= PictureLevels.DraftFloor)
         {
             @* Draft never goes under 16 steps, so on such a card it is the Standard picture (M35). *@
@@ -92,7 +96,12 @@
         <input class="field" type="number" name="guidance" step="0.5" min="0" max="30" value="@Draft.Guidance.ToString(System.Globalization.CultureInfo.InvariantCulture)"
                @onchange="e => { if (double.TryParse(Text(e), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var g)) Set(Draft with { Guidance = g }); }" />
         <Hint Inline>How closely the picture follows the prompt.</Hint>
-        @if (Draft.Guidance <= 1)
+        @if (Draft.Guidance <= 1 && Shared is not null)
+        {
+            @* M45: a normal setting for Krea 2 and Moss, never the gray blur it is for SDXL and Anima. *@
+            <Hint Inline id="card-guidance-family">@FamilyWords.GuidanceOne</Hint>
+        }
+        else if (Draft.Guidance <= 1)
         {
             @* M35 step 1: guidance 1 without a turbo checkpoint or a turbo LoRA is a gray blur. *@
             <Hint Inline id="card-guidance-one" Tip="@AnimaWords.GuidanceOneMore" About="guidance 1">@AnimaWords.GuidanceOne</Hint>
@@ -103,7 +112,11 @@
         @* An Anima checkpoint draws with Anima's own text encoder and VAE: these three mean nothing to it and are never sent. *@
         <Hint Class="wide-field" id="card-anima-shared">@AnimaWords.CardShared</Hint>
     }
-    <label hidden="@Anima">
+    else if (Shared is { } own)
+    {
+        <Hint Class="wide-field" id="card-family-shared">@FamilyWords.CardShared(own)</Hint>
+    }
+    <label hidden="@OwnFiles">
         Clip skip
         <select class="field" name="clip-skip" @onchange="e => Set(Draft with { ClipSkip = int.TryParse(Text(e), out var n) ? n : null })">
             <option value="" selected="@(Draft.ClipSkip is null)">Engine default</option>
@@ -115,7 +128,7 @@
         </select>
         <Hint Inline>2 for most anime-style checkpoints.</Hint>
     </label>
-    <label hidden="@Anima">
+    <label hidden="@OwnFiles">
         Prediction
         <select class="field" name="prediction" @onchange="e => Set(Draft with { Prediction = Enum.Parse<ImagePrediction>(Text(e)) })">
             <option value="@ImagePrediction.Auto" selected="@(Draft.Prediction == ImagePrediction.Auto)">Normal</option>
@@ -123,7 +136,7 @@
         </select>
         <Hint Inline>@(VPrediction ? "The file says it’s v-prediction." : "Almost every checkpoint is normal. Only some NoobAI versions are v-prediction.")</Hint>
     </label>
-    <label class="wide-field" hidden="@Anima">
+    <label class="wide-field" hidden="@OwnFiles">
         VAE
         <select class="field" name="vae" @onchange="e => Set(Draft with { Vae = Text(e) is { Length: > 0 } v ? v : null })">
             <option value="" selected="@(Draft.Vae is null)">The checkpoint’s own</option>
@@ -147,10 +160,17 @@
     [Parameter] public bool VPrediction { get; set; }
 
     /// <summary>
-    /// The file is an Anima checkpoint (M35), by its own header: its family cannot be changed, and the three settings
-    /// that mean nothing to it (clip skip, prediction, VAE) stay on the page, hidden, so every id exists.
+    /// What the file is, by its own header (M35, M45). For any kind but SDXL's its family cannot be changed, and the three
+    /// settings that mean nothing to it (clip skip, prediction, VAE) stay on the page, hidden, so every id exists.
     /// </summary>
-    [Parameter] public bool Anima { get; set; }
+    [Parameter] public PictureModelKind Kind { get; set; }
+
+    private bool Anima => Kind == PictureModelKind.Anima;
+
+    /// <summary>Krea 2's or Moss's entry, or null.</summary>
+    private CheckpointFamily? Shared => CheckpointFamilies.Of(Kind);
+
+    private bool OwnFiles => Kind != PictureModelKind.Sdxl;
 
     private static string Text(ChangeEventArgs e) => e.Value?.ToString() ?? "";
 

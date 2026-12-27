@@ -80,8 +80,8 @@
                 </label>
                 @if (OtherKind(chosen) is { } other)
                 {
-                    @* M35 step 4: it stays chosen (the saved card's), and pictures drawn with the other kind of checkpoint leave it out. *@
-                    <Warn id="looks-lora-other">@AnimaWords.LooksLoraOther(other.Facts)</Warn>
+                    @* M35 step 4: it stays chosen (the saved card's), and pictures drawn with another kind of checkpoint leave it out. *@
+                    <Warn id="looks-lora-other">@LoraKinds.LooksOther(other.Facts, _kind)</Warn>
                 }
             }
             @if (_loraFiles.Count > 0)
@@ -90,7 +90,7 @@
                                PickTitle="@(Value.Lora is null ? "Use it in every picture of " + Them : "Use this one instead")" OnPick="e => Set(Value with { Lora = e.Path, LoraStrength = null })" />
                 @if (_heldBack > 0)
                 {
-                    <Hint id="looks-lora-kind"><Marked Text="@AnimaWords.LooksLorasListed(_anima)" /></Hint>
+                    <Hint id="looks-lora-kind"><Marked Text="@LoraKinds.LooksListed(_kind)" /></Hint>
                 }
             }
         </div>
@@ -128,12 +128,12 @@
     /// LoRAs made for its kind, as every other finder does. Null with no checkpoint: every LoRA is listed.
     /// </summary>
     private ImageFileVerdict? _checkpoint;
-    private bool _anima;
+    private PictureModelKind _kind;
 
-    /// <summary>How many LoRA files the finder holds back as made for the other kind of checkpoint.</summary>
+    /// <summary>How many LoRA files the finder holds back as made for another kind of checkpoint.</summary>
     private int _heldBack;
 
-    /// <summary>The chosen LoRA's file when it was made for the other kind of checkpoint than Settings' one; null when it fits, is not found, or no checkpoint is here.</summary>
+    /// <summary>The chosen LoRA's file when it was made for another kind of checkpoint than Settings' one; null when it fits, is not found, or no checkpoint is here.</summary>
     private LoraFile? OtherKind(string chosen) =>
         _checkpoint is { } checkpoint && _loraFiles.FirstOrDefault(f => f.Path.Equals(ImageModelCatalog.Normalise(chosen), StringComparison.OrdinalIgnoreCase)) is { } file
         && !LoraKinds.Fits(file.Facts, checkpoint) ? file : null;
@@ -176,7 +176,7 @@
             _style = card.Style;
             _family = card.Family;
             _checkpoint = chosen.Verdict;
-            _anima = LoraKinds.IsAnima(chosen.Verdict);
+            _kind = LoraKinds.KindOf(chosen.Verdict);
             _heldBack = _loraFiles.Count(f => !LoraKinds.Fits(f.Facts, chosen.Verdict));
         }
         if (ModelDefaults.For(settings, "characters") is { } model && File.Exists(model))

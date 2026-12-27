@@ -107,6 +107,15 @@ public sealed record ImageRequest(
     public static int Enlarged(int side, double scale) => (int)Math.Ceiling(side * scale / 64) * 64;
 
     /// <summary>
+    /// The size the picture comes out at with a model of this kind: <see cref="LargestPass"/>, except that a Krea 2 or
+    /// Moss checkpoint draws the enlarged size exactly (M45 step 1: 832 × 1216 at ×1.5 came out 1248 × 1824). For what is
+    /// said on screen; what is sent (<see cref="DecodesInTiles"/>) goes by the rounded size for every kind.
+    /// </summary>
+    public (int Width, int Height) SizeWith(PictureModelKind kind) => Hires is { } hires && CheckpointFamilies.Of(kind) is not null
+        ? ((int)Math.Round(Width * hires.Scale), (int)Math.Round(Height * hires.Scale))
+        : LargestPass;
+
+    /// <summary>
     /// True when the engine is told to turn the drawing into the picture (and back, for the hires fix) piece by piece.
     /// Whole, that step's memory grows with the picture: 1280 × 1856 peaked at 16.1 GB, and 1664 × 2432 filled a 24 GB
     /// card and did not finish in ten minutes. In tiles the same picture peaked at 8.7 GB (M16 step 5 trial).

@@ -73,7 +73,7 @@
             </select>
             @if (chosenKind is not null)
             {
-                <Hint Inline id="default-pictures-kind"><Marked Text="@PictureKindDownloads.WhereUsed(chosenKind, _choices.Find(_choices.Chosen(Catalog))?.Name, ImagesChoice.Follows(chosenKind, _choices.Paths, [.. _kinds.Select(k => k.Kind)], Catalog, _choices.IsAnima))" /></Hint>
+                <Hint Inline id="default-pictures-kind"><Marked Text="@PictureKindDownloads.WhereUsed(chosenKind, _choices.Find(_choices.Chosen(Catalog))?.Name, ImagesChoice.Follows(chosenKind, _choices.Paths, [.. _kinds.Select(k => k.Kind)], Catalog, _choices.KindOf))" /></Hint>
             }
         </label>
         <label class="wide-field">
@@ -114,7 +114,7 @@
     private bool _scanned;
 
     /// <summary>
-    /// What Pick automatically draws with (M35: the first SDXL checkpoint, else the first Anima one; never an Anima
+    /// What Pick automatically draws with (M35: the first SDXL checkpoint, else the first of another family; never a
     /// checkpoint whose shared files are missing), or null with none.
     /// </summary>
     private ImageFile? Automatic => Catalog.Chosen is null ? _choices.Find(_choices.Chosen(Catalog)) : null;
@@ -140,7 +140,7 @@
         Catalog.Changed += Refresh;
         Ctx.Changed += Refresh;
         var root = (await SettingsStore.LoadAsync()).ImageFolder();
-        // M35: the checkpoints offered (an Anima one only while Anima's shared files are here), read off the page's thread.
+        // M35, M45: the checkpoints offered (one with shared files only while they are here), read off the page's thread.
         (_, _choices) = await Task.Run(() => CheckpointChoices.Read(root));
         _checkpoints = _choices.Offered;
         var ready = await Task.Run(() => PictureKindLibrary.Ready(root));

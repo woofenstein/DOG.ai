@@ -114,11 +114,11 @@ public sealed class ModelsContext
         if (pictureEngine.Find() is not null)
         {
             var root = saved.ImageFolder();
-            // M35: an Anima checkpoint counts only while its shared files are here, and takes its three files of the card.
+            // M35, M45: a checkpoint with shared files counts only while they are here; CardNeed says what its family takes.
             (_, choices) = await Task.Run(() => CheckpointChoices.Read(root));
             checkpoint = choices.Find(choices.Chosen(catalog));
         }
-        PictureNeed = checkpoint is null ? null : BesidePictures.PictureNeed(choices.ModelBytes(checkpoint));
+        PictureNeed = checkpoint is null ? null : choices.CardNeed(checkpoint);
         PictureCheckpoint = checkpoint?.Name;
     }
 

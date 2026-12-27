@@ -516,7 +516,7 @@ public sealed class AnimaTests : IDisposable
         Assert.Equal("", LoraKinds.LeftOutLine(0, null, null));
         Assert.Equal("Ink was made for SDXL checkpoints, so it isn’t used with this one.", LoraKinds.LeftOutLine(1, "Ink", sdxlLora));
         Assert.Equal("Mara’s look was made for Anima checkpoints, so it isn’t used with this one.", LoraKinds.LeftOutLine(1, "Mara’s look", animaLora));
-        Assert.Equal("3 LoRAs were made for the other kind of checkpoint, so they aren’t used with this one.", LoraKinds.LeftOutLine(3, null, null));
+        Assert.Equal("3 LoRAs were made for another kind of checkpoint, so they aren’t used with this one.", LoraKinds.LeftOutLine(3, null, null));
 
         // "Made for Pony … Nothing stops you trying it" is for SDXL's own families only.
         Assert.Null(LoraFamilyMark.For(animaLora, ImageFamily.Illustrious));
@@ -574,26 +574,24 @@ public sealed class AnimaTests : IDisposable
     public async Task Pick_automatically_stays_on_sdxl_checkpoints_while_one_is_installed()
     {
         var catalog = new ImageModelCatalog();
-        static bool IsAnima(string path) => path.StartsWith("anima", StringComparison.OrdinalIgnoreCase);
+        static PictureModelKind KindOf(string path) => path.StartsWith("anima", StringComparison.OrdinalIgnoreCase) ? PictureModelKind.Anima : PictureModelKind.Sdxl;
         string[] both = ["anima-turbo.safetensors", "animaMix.safetensors", "illustrious_a.safetensors", "illustrious_b.safetensors"];
 
         // "anima…" sorts first, and is not the pick.
-        Assert.Equal("illustrious_a.safetensors", catalog.ChosenAmong(both, IsAnima, sharedReady: true));
-        Assert.Equal("illustrious_a.safetensors", catalog.ChosenAmong(both, IsAnima, sharedReady: false));
-        // Only with no SDXL checkpoint here, and only once the shared files are.
-        Assert.Equal("anima-turbo.safetensors", catalog.ChosenAmong(both[..2], IsAnima, sharedReady: true));
-        Assert.Null(catalog.ChosenAmong(both[..2], IsAnima, sharedReady: false));
-        Assert.Null(catalog.ChosenAmong([], IsAnima, sharedReady: true));
+        Assert.Equal("illustrious_a.safetensors", catalog.ChosenAmong(both, KindOf));
+        // Only with no SDXL checkpoint here. Without the shared files no Anima checkpoint is among those offered (CheckpointChoices).
+        Assert.Equal("anima-turbo.safetensors", catalog.ChosenAmong(both[..2], KindOf));
+        Assert.Null(catalog.ChosenAmong([], KindOf));
 
         // The owner's own choice is kept, an Anima one while it can draw.
         await catalog.ChooseAsync("animaMix.safetensors");
-        Assert.Equal("animaMix.safetensors", catalog.ChosenAmong(both, IsAnima, sharedReady: true));
-        Assert.Equal("illustrious_a.safetensors", catalog.ChosenAmong(both, IsAnima, sharedReady: false));
+        Assert.Equal("animaMix.safetensors", catalog.ChosenAmong(both, KindOf));
+        Assert.Equal("illustrious_a.safetensors", catalog.ChosenAmong(both[2..], KindOf));
         await catalog.ChooseAsync("illustrious_b.safetensors");
-        Assert.Equal("illustrious_b.safetensors", catalog.ChosenAmong(both, IsAnima, sharedReady: true));
+        Assert.Equal("illustrious_b.safetensors", catalog.ChosenAmong(both, KindOf));
         // Back to Pick automatically: SDXL again.
         await catalog.ChooseAsync(null);
-        Assert.Equal("illustrious_a.safetensors", catalog.ChosenAmong(both, IsAnima, sharedReady: true));
+        Assert.Equal("illustrious_a.safetensors", catalog.ChosenAmong(both, KindOf));
     }
 
     // ---- The shared files ----

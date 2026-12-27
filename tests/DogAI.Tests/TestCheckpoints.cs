@@ -16,7 +16,7 @@ internal static class TestCheckpoints
 
     /// <summary>The chosen checkpoint among installed SDXL ones.</summary>
     public static string? ChosenAmong(this ImageModelCatalog catalog, IReadOnlyList<string> installed) =>
-        catalog.ChosenAmong(installed, _ => false, sharedReady: true);
+        catalog.ChosenAmong(installed, null);
 
     /// <summary>A picture maker's draw with an SDXL checkpoint.</summary>
     public static Task<PictureTry> DrawAsync(this PictureTries tries, string imageRoot, string checkpoint, CheckpointSettings settings, ImageRequest @base,

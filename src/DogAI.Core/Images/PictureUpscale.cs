@@ -121,7 +121,8 @@ public static class PictureUpscale
         return [.. scales.Where(s => s > has + 0.01 && s <= most)
             .Select(s => Redraw(request, s))
             .Where(r => r.Seed >= 0 && r.Problems().Count == 0)
-            .Select(r => new RedrawSize(r.Hires!.Scale, r.LargestPass.Width, r.LargestPass.Height))];
+            .Select(r => (r.Hires!.Scale, Size: r.SizeWith(kind)))
+            .Select(r => new RedrawSize(r.Scale, r.Size.Width, r.Size.Height))];
     }
 
     /// <summary>True when the picture was first drawn at one of the Small sizes (M18).</summary>

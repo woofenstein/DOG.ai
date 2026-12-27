@@ -422,8 +422,8 @@ public sealed record LoraFamilyMark(string Short, string About)
     public static LoraFamilyMark? For(LoraFacts? lora, ImageFamily? checkpoint)
     {
         if (lora?.MadeFor is not { } made || checkpoint is not { } used) return null;
-        // Anima is no line of SDXL's: a LoRA of the other kind is never drawn with at all (LoraKinds.Fits), so no mark invites trying it.
-        if (made == ImageFamily.Anima || used == ImageFamily.Anima) return null;
+        // Anima, Krea 2 and Moss are no line of SDXL's: a LoRA of another kind is never drawn with at all (LoraKinds.Fits), so no mark invites trying it.
+        if (LoraKinds.KindOf(made) != PictureModelKind.Sdxl || LoraKinds.KindOf(used) != PictureModelKind.Sdxl) return null;
         if (Line(made) is not { } a || Line(used) is not { } b || a == b) return null;
         return new LoraFamilyMark(
             $"Made for {FamilyNames.Title(made)}",

@@ -273,13 +273,29 @@ public static class LoraKinds
         ? $"was made for {MadeForName(lora)}"
         : $"wasn’t made for {NameOf(checkpoint)} checkpoints";
 
-    /// <summary>The line for LoRAs left out of a picture because they were made for the other kind of checkpoint.</summary>
+    /// <summary>The line for LoRAs left out of a picture because they were made for another kind of checkpoint.</summary>
     /// <param name="name">The one LoRA's name as shown (a value from outside: fill it in through <c>ScreenNames.Value</c> where the line is marked up), or null for several.</param>
     public static string LeftOutLine(int count, string? name, LoraFacts? lora) => count switch
     {
         <= 0 => "",
         1 when name is not null => $"{name} was made for {MadeForName(lora)}, so it isn’t used with this one.",
-        1 => "One LoRA was made for the other kind of checkpoint, so it isn’t used with this one.",
-        _ => $"{count} LoRAs were made for the other kind of checkpoint, so they aren’t used with this one.",
+        1 => "One LoRA was made for another kind of checkpoint, so it isn’t used with this one.",
+        _ => $"{count} LoRAs were made for another kind of checkpoint, so they aren’t used with this one.",
     };
+
+    /// <summary>
+    /// Under a person's Looks LoRA that was made for another kind of checkpoint than the one Settings › Pictures draws
+    /// with (M35 step 4). A warning, always visible: the LoRA stays chosen (it is the saved card's), and every picture
+    /// drawn with another kind of checkpoint leaves it out.
+    /// </summary>
+    /// <param name="checkpoint">What Settings' checkpoint is.</param>
+    public static string LooksOther(LoraFacts? lora, PictureModelKind checkpoint) =>
+        $"This LoRA was made for {MadeForName(lora)}. A picture drawn with {(checkpoint is PictureModelKind.Sdxl or PictureModelKind.Anima ? "an" : "a")} {NameOf(checkpoint)} checkpoint leaves it out.";
+
+    /// <summary>
+    /// Under the Looks box's finder while it holds back LoRAs of another kind (M35 step 4): which kind it lists, and
+    /// what decides that.
+    /// </summary>
+    public static string LooksListed(PictureModelKind checkpoint) =>
+        $"This list has the LoRAs for {NameOf(checkpoint)} checkpoints, the kind chosen in **Settings › Pictures**.";
 }

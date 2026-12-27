@@ -518,13 +518,16 @@ public static class ImagesPanels
     /// The line in the LoRAs fold when LoRAs are on this PC but none can be drawn with the checkpoint in use (M35 step 4:
     /// a LoRA is drawn only with its own kind of checkpoint), in place of a finder with nothing in it.
     /// </summary>
-    public static string NoLorasFit(bool anima) => $"None of your LoRAs work with {(anima ? "Anima" : "SDXL")} checkpoints.";
+    public static string NoLorasFit(PictureModelKind checkpoint) => $"None of your LoRAs work with {LoraKinds.NameOf(checkpoint)} checkpoints.";
 
     /// <summary>The line on Images when it has no checkpoint and a picture model that writes words is ready but not chosen (M33 step 4).</summary>
     public const string PickKind = "There’s no checkpoint. Pick a picture model that can write words:";
 
     /// <summary>The prompt box's placeholder while a picture model kind is picked (M33 step 4).</summary>
     public const string KindPlaceholder = "What to draw, in sentences, e.g. A bakery window with a sign that says \"FRESH BREAD\"";
+
+    /// <summary>The same while a Krea 2 or Moss checkpoint is picked (M45): they read sentences too.</summary>
+    public const string FamilyPlaceholder = "What to draw, in sentences, e.g. A castle on a cliff at sunset, seen from the sea";
 
     /// <summary>The line under the prompt box while a picture model kind is picked (M33 step 4: the trial's way of asking for words).</summary>
     public const string KindProse = "Write it in sentences. Put the words to show in double quotes.";

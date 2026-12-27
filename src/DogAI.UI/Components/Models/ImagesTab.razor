@@ -39,7 +39,7 @@
 <div class="pictures-part" data-part="@ModelsPlaces.Checkpoints" hidden="@(Part != ModelsPlaces.Checkpoints)">
 <section class="group">
     <h3 class="group-title">Checkpoints</h3>
-    <Hint Class="note" About="checkpoints" Tip="DOG.ai fills in its settings for the families it recognizes (Illustrious, NoobAI, Pony, SDXL, Anima).">A checkpoint is a picture model.</Hint>
+    <Hint Class="note" About="checkpoints" Tip="@($"DOG.ai fills in its settings for the families it recognizes (Illustrious, NoobAI, Pony, SDXL, Anima{string.Concat(CheckpointFamilies.Shown.Select(f => ", " + f.Name))}).")">A checkpoint is a picture model.</Hint>
     @if (_scanned && Checkpoints.Count == 0)
     {
         <div class="notice" id="no-checkpoint"><span>No checkpoint yet. Download one in <a class="link-text" href="@ModelsPlaces.Address(ModelsPlaces.GetPictures)">Get models › Pictures</a>, or put a .safetensors checkpoint in the checkpoints folder (<b>Open folder</b>, then <b>Refresh</b>).</span></div>
@@ -60,8 +60,8 @@
                     }
                     @if (WaitingLine(c) is { } waiting)
                     {
-                        @* An Anima checkpoint without Anima's shared files (M35): here, and not offered where checkpoints are picked. *@
-                        <Warn Class="anima-missing" data-missing="@c.RelativePath">@waiting@if (AnimaWords.WaitingCanGet(_choices.Anima)) {<text> Get them in <a class="link-text" href="@ModelsPlaces.Address(ModelsPlaces.GetPictures)">@ModelsPlaces.GetPicturesName</a>.</text>}</Warn>
+                        @* A checkpoint without its family's shared files (M35, M45): here, and not offered where checkpoints are picked. *@
+                        <Warn Class="anima-missing" data-missing="@c.RelativePath">@waiting@if (_choices.CanGet(c.RelativePath)) {<text> Get them in <a class="link-text" href="@ModelsPlaces.Address(ModelsPlaces.GetPictures)">@ModelsPlaces.GetPicturesName</a>.</text>}</Warn>
                     }
                 </div>
                 <div class="actions">
@@ -75,7 +75,7 @@
                 @if (_open == c.FullPath && _draft is { } d)
                 {
                     <div class="settings-card">
-                        <CheckpointCard Draft="d" DraftChanged="v => _draft = v" Vaes="Vaes" VPrediction="c.Verdict.VPrediction" Anima="@LoraKinds.IsAnima(c.Verdict)" />
+                        <CheckpointCard Draft="d" DraftChanged="v => _draft = v" Vaes="Vaes" VPrediction="c.Verdict.VPrediction" Kind="@LoraKinds.KindOf(c.Verdict)" />
                         @if (Loras.Count > 0 || Catalog.StyleLorasFor(c.RelativePath).Count > 0)
                         {
                             var styleList = Catalog.StyleLorasFor(c.RelativePath);
@@ -117,6 +117,13 @@
 
 @* Anima's two shared files (M35 step 3): shown once an Anima checkpoint or one of the files is here. *@
 <AnimaShared Here="true" Checkpoints="@Checkpoints.Count(c => LoraKinds.IsAnima(c.Verdict))" OnChanged="ScanAsync" @ref="_animaShared" />
+
+@* The same for Krea 2 and Moss (M45 step 4). *@
+@foreach (var shown in CheckpointFamilies.Shown)
+{
+    var family = shown;
+    <FamilyShared @key="family.Id" Family="family" Here="true" Checkpoints="@Checkpoints.Count(c => LoraKinds.KindOf(c.Verdict) == family.Kind)" OnChanged="ScanAsync" @ref="_familyShared[family.Id]" />
+}
 
 <KindsOnPc @ref="_kindsHere" />
 
@@ -431,7 +438,7 @@
     private string _testLora = "";
     private IReadOnlyList<ImageFile> _files = [];
 
-    /// <summary>The checkpoints that can draw now (M35: an Anima one only while Anima's shared files are here), read with the folder.</summary>
+    /// <summary>The checkpoints that can draw now (M35, M45: one with shared files only while they are here), read with the folder.</summary>
     private CheckpointChoices _choices = CheckpointChoices.None;
     private CheckpointSettings? _draft;
     private LoraDraft? _loraDraft;
@@ -498,18 +505,20 @@
     /// <summary>What a LoRA was made for, as its row's line names it.</summary>
     private static string MadeFor(LoraFacts? facts) => facts?.MadeFor is { } made ? FamilyNames.Title(made) : "SDXL";
 
-    /// <summary>What an Anima checkpoint that cannot draw yet is waiting for, or null for a checkpoint that can draw.</summary>
+    /// <summary>What a checkpoint that cannot draw yet is waiting for (its family's shared files), or null for one that can draw.</summary>
     private string? WaitingLine(ImageFile checkpoint) =>
-        _choices.Waiting.Any(w => ReferenceEquals(w, checkpoint)) ? AnimaWords.Waiting(_choices.Anima) : null;
+        _choices.MissingFor(checkpoint.RelativePath) is { } missing ? missing + " " + AnimaWords.UntilHere : null;
 
     private AnimaShared? _animaShared;
+    private readonly Dictionary<string, FamilyShared?> _familyShared = [];
     private KindsOnPc? _kindsHere;
 
-    /// <summary>Look again: the folder, Anima's shared files and the picture models that write words are all read again.</summary>
+    /// <summary>Look again: the folder, each family's shared files and the picture models that write words are all read again.</summary>
     private async Task LookAgainAsync()
     {
         await ScanAsync();
         if (_animaShared is not null) await _animaShared.ScanAsync();
+        foreach (var shared in _familyShared.Values.ToList()) if (shared is not null) await shared.ScanAsync();
         if (_kindsHere is not null) await _kindsHere.ScanAsync();
     }
 
@@ -670,8 +679,8 @@
 
     private void OnCompleted(DownloadJob job)
     {
-        // A checkpoint or LoRA arrived, or Anima's shared files did (its checkpoints can draw from then on).
-        if (job.UseCase is ImageDownloads.UseCase or AnimaFiles.UseCase) _ = InvokeAsync(ScanAsync);
+        // A checkpoint or LoRA arrived, or a family's shared files did (its checkpoints can draw from then on).
+        if (job.UseCase is ImageDownloads.UseCase or AnimaFiles.UseCase || CheckpointFamilies.All.Any(f => f.UseCase == job.UseCase)) _ = InvokeAsync(ScanAsync);
     }
 
     /// <summary>The part the folder was last read for: another part reads it again (a file may have gone meanwhile).</summary>
@@ -692,7 +701,7 @@
         (_files, _choices) = await Task.Run(() =>
         {
             var files = ImageLibrary.Scan(root);
-            return (files, CheckpointChoices.Of(root, files, arriving));
+            return (files, CheckpointChoices.Of(root, files, arriving, f => FamilyDownloadJobs.Arriving(Downloads.Jobs, f)));
         });
         var loras = Loras;
         _written = await Task.Run(() => loras.ToDictionary(f => ImageModelCatalog.Normalise(f.RelativePath), f => WrittenAt(f.FullPath), StringComparer.OrdinalIgnoreCase));
@@ -730,7 +739,7 @@
         DropOtherKindTestLora();
     }
 
-    /// <summary>The test picture's LoRA goes when the checkpoint chosen is of the other kind (M35): the picture would fail with it.</summary>
+    /// <summary>The test picture's LoRA goes when the checkpoint chosen is of another kind (M35): the picture would fail with it.</summary>
     private void DropOtherKindTestLora()
     {
         if (_testLora.Length > 0 && ChosenFile is { } chosen && _loraByPath.TryGetValue(_testLora, out var lora) && !LoraKinds.Fits(lora.Verdict.Lora, chosen.Verdict))
@@ -871,7 +880,7 @@
             var settings = Catalog.CheckpointFor(checkpoint.RelativePath, checkpoint.Verdict);
             // The checkpoint's style LoRAs, as in every picture, then the one picked for this test.
             var styles = Catalog.StyleLorasFor(checkpoint.RelativePath);
-            // M35: a LoRA made for the other kind of checkpoint is left out (the engine fails the whole picture for one).
+            // M35: a LoRA made for another kind of checkpoint is left out (the engine fails the whole picture for one).
             var (fitting, leftOut) = LoraKinds.Fitting(Loras.Where(l => styles.Contains(ImageModelCatalog.Normalise(l.RelativePath), StringComparer.OrdinalIgnoreCase) || string.Equals(ImageModelCatalog.Normalise(l.RelativePath), _testLora, StringComparison.OrdinalIgnoreCase)),
                 l => l.Verdict.Lora, checkpoint.Verdict);
             var loras = fitting.Select(l => (l.RelativePath, Catalog.LoraToDraw(l.RelativePath, l.Verdict.Lora))).ToList();
@@ -887,7 +896,7 @@
             var model = PictureTries.ModelFor(_root, checkpoint.RelativePath, settings, LoraKinds.KindOf(checkpoint.Verdict));
             var progress = new Progress<ImageProgress>(p =>
             {
-                _testNote = PictureWords.Of(p);
+                _testNote = PictureWords.Of(p, model.Kind);
                 if (p.Preview is { } preview) _testPicture = "data:image/png;base64," + Convert.ToBase64String(preview);
                 StateHasChanged();
             });

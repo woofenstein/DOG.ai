@@ -3,6 +3,9 @@
 ## Status (updated 2026-12-27)
 
 - **HOLD ON ALL IMAGE CREATION (the owner, 2026-12-27; in force until the owner lifts it).** No session and no agent draws a picture or makes a clip: no engine run, no trial, no smoke test that draws, no app check that presses **Generate**. The reason: M45's drawing trial reused old test prompts that said "girl" and "boy", Krea 2 drew nudity nobody had asked for, and the pictures sent to agents for reading were blocked for their content. Work that needs a picture is left and said to be unchecked.
+- **M45 step 4, done 2026-12-27 as far as it can go without drawing (the screens for Krea 2 and Moss checkpoints), behind the switch.** Results: "M45 › Step 4: results". Everything the screens need is built and nothing of it shows: `CheckpointFamilies.OnScreens` is still false. **The owner decided the same day: DOG.ai adds no words to a Krea 2 or Moss prompt, in any form, and shows no warning about what these models may draw ("Nothing, no warning. The user takes responsibility.").** Next, and only once the hold is lifted: measure the memory lines in the app and turn the switch on ("What turning it on needs"), then step 2 (the editing trial).
+  - *Checked:* the build; every test (2,678, in three parts at once); the family tests again in a scratch build with the switch on (all but the one that says the switch must be off). In that scratch build, on made-up checkpoints and LoRAs without weights and with an empty file as the picture engine, at 1,400 and 700 px: **Get models › Pictures**, **Installed › Pictures** (rows, waiting lines, settings cards, shared files, the delete dialog, the test picture's lists, LoRAs), **Settings › Pictures**, **Default models**, **Images › Create**, the Looks box and the picture maker's header; a shared VAE really copied from Qwen-Image's folder offline, and Krea 2's shared files really deleted. In the repo's own build, switch off: the files are under **Other files** as after step 3. No picture engine ran and **Generate** was never pressed. *Not checked:* everything that draws (below); a real download of the shared files; **Regenerate larger** and **Make larger** on a picture of these families, a story's or chat's maker with one, and the "Reading the prompt" line, which all need a picture.
+  - *Guide:* not changed; nothing added to "Guide changes waiting" (with the switch off no screen looks different; one line said when several LoRAs are left out reads "another kind of checkpoint" for "the other kind"). When the switch goes on, `models.md` and `images.md` need the two families. *The owner's folders:* `D:\dogai-additionals` and `D:\DOG.ai` not used. Nothing downloaded. *Scratch:* `D:\dogai-b-data\m45s4`.
 - **M45 step 3, done 2026-12-27 (Core, storage and engine for Krea 2 and Moss checkpoints), built and tested without drawing.** Results: "M45 › Step 3: results". Both families, their LoRAs, cards, shared files, start lists, requests, memory lines and kept pictures are in; no screen offers them yet (`CheckpointFamilies.OnScreens` is false: such a file is listed under **Other files** with "DOG.ai can’t draw with … yet"). **Step 1 (the drawing trial) was stopped by the owner part way; step 2 (the editing trial) has not started and can't while the hold is on.** Next: step 4's screens can be built behind the same switch; turning them on needs the memory measurements, which draw.
   - *Checked:* the build; every test (2,684, run in three parts; one, a list of schedulers, failed first because "beta" isn't offered yet, and passes since it says so); the trial's 14 real files read by the new recogniser (headers only: the four checkpoints and five LoRAs come out right); in the app, with four made-up files without weights: **Models › Installed › Pictures** lists them under **Other files** with their reason, no checkpoint list offers them, and no picture engine was started. *Not checked:* anything that draws: no picture was made through DOG.ai's own code with either family, and the memory lines are guesses.
   - *Guide:* not changed; nothing added to "Guide changes waiting" (`guide-stale.ps1` flags the pages that share the picture maker's, Upscale's and Models' sources; nothing on those screens looks different). *The owner's folders:* `D:\dogai-additionals` and `D:\DOG.ai` not written. Nothing downloaded. *Scratch:* `D:\dogai-b-data\m45` (the trial's models, LoRAs, numbers and scripts; **its 508 pictures were deleted on the owner's yes**), `D:\dogai-b-data\m45s3` (the app look).
@@ -1718,7 +1721,7 @@ Possible later additions, not planned: **bring the user guide up to date** (the 
 | 1 | **Trial: drawing** (no app code). Stopped by the owner 2026-12-27, part done | Opus 5.6, high |
 | 2 | **Trial: editing** (no app code). Not started; on hold | Opus 5.6, high |
 | 3 | **Core, storage and engine**. Done 2026-12-27, without drawing | Opus 5.6, high |
-| 4 | **Screens: drawing** (can be built behind the switch; turned on only after the measurements) | Opus 5.6, medium |
+| 4 | **Screens: drawing**. Built 2026-12-27 behind the switch; turned on only after the measurements, which wait for the hold | Opus 5.6, medium |
 | 5 | **Editing**. Waits for step 2 | Opus 5.6, high |
 | 6 | **Finish** | Opus 5.6, medium |
 
@@ -1750,7 +1753,23 @@ The four checkpoints are called K-fp8, K-bf16 (Krea 2), M-base and M-flex (Moss)
 - **Rating:** at **General**, a Moss card with guidance above 1 gets the negative words the word-writing kinds get; at guidance 1 nothing is sent, and the picture maker's line for guidance 1 shows.
 - **Kept pictures** need no migration.
 
-### Step 4: what is left for the screens
+### Step 4: results (2026-12-27; built without drawing, behind the switch)
+
+- **The owner's decision:** no words are added to a prompt and no warning is shown about what these models may draw. So item 4 below was not built, and item 6 is answered: no. What stays, because every checkpoint has it: the picture maker's line at guidance 1 ("…only the plan keeps the picture to this rating"), and at **General** the negative words step 3 gives a Moss checkpoint above guidance 1.
+- **One question everywhere:** each list, pick and saved setting asks which kind a checkpoint is. **Pick automatically** takes SDXL first, then Anima, then these; so dropping one in changes nothing. LoRAs in use are kept per family.
+- **Shared files:** a row per family in **Get models › Pictures** (download, or copy what another picture model has) and in **Installed › Pictures** (state, delete). A checkpoint waits, with a line saying which files are missing. Krea 2's license is an amber line; its FP8 files are named the better pick.
+- **Images › Create** hides VAE, clip skip and bubbles, offers "Beta", and refuses a hires fix over ×1.5 for Moss in words. The starting words of an SDXL checkpoint (tags) leave a box that still holds them untouched, and come back with the SDXL checkpoint.
+- **Requests and start lists:** no file that builds one was changed in this step (`SdApi`, `ImageServer`), and every pin passes.
+
+**What turning it on needs** (all of it draws):
+
+1. The memory lines measured in the app, each more than once at its edge: the card (22 GB, a guess; this PC often reads 21.5 to 22.3 free), free memory (24 GB; 46 for a checkpoint over 20 GB), beside a loaded 9B chat model and beside another program.
+2. A picture from every place that draws: Create, its hires fix, **Regenerate larger**, a portrait, a story, a chat, General, the test picture; saved, and made again the same with **Same seed**.
+3. A LoRA of each family in use; the prompt a Sentences checkpoint gets from the planner, looked at.
+4. The count of broken pictures and the owner's judgment, left from step 1; Moss at ×2.
+5. Then `OnScreens` true, the test that says it must be off changed, and the guide.
+
+### Step 4: what was left for the screens (written after step 3)
 
 1. Every place that asks "is it Anima?" asks for the kind: `CheckpointChoices`, `ImagesMemory` (a LoRA list per family), `MakerCheckpoint`, the finders, the Looks box; **Pick automatically** stays on SDXL.
 2. The shared files' rows in **Get models › Pictures** and **Installed › Pictures** (download, copy, delete), with Krea 2's license line in amber, and the words for a checkpoint that waits for them.

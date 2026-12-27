@@ -77,6 +77,8 @@ public static class SamplerNames
         ("sgm_uniform", "SGM uniform"),
         ("simple", "Simple"),
         ("ays", "Align Your Steps"),
+        // Krea 2's own (M45). Never tried with another family, and offered only once Krea 2 is.
+        .. CheckpointFamilies.OnScreens ? new (string?, string)[] { ("beta", "Beta") } : [],
     ];
 
     public static string Title(string id) => Samplers.FirstOrDefault(s => s.Id == id).Title ?? id;

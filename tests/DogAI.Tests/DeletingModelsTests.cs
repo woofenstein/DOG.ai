@@ -264,7 +264,7 @@ public sealed class DeletingModelsTests : IDisposable
         Assert.Contains("await ScanAsync();", models[models.IndexOf("private void OnContext()")..]);
         Assert.Contains("_scannedFor != Place.Id) _ = ScanAsync();", models);
         // The On this PC tabs that list files read them again too (Chat models did already).
-        foreach (var tab in new[] { "LibraryTab.razor", "ImagesTab.razor", "KindsOnPc.razor", "VideoTab.razor", "VideoLorasPart.razor", "GetVideoTab.razor", "PictureDownloads.razor", "KindDownloads.razor", "AnimaShared.razor" })
+        foreach (var tab in new[] { "LibraryTab.razor", "ImagesTab.razor", "KindsOnPc.razor", "VideoTab.razor", "VideoLorasPart.razor", "GetVideoTab.razor", "PictureDownloads.razor", "KindDownloads.razor", "AnimaShared.razor", "FamilyShared.razor" })
             Assert.Matches(@"Ctx\.Changed \+= On(Context)?;", Ui("Components", "Models", tab).Replace("OnContext;", "On;"));
     }
 

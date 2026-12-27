@@ -31,19 +31,19 @@ public sealed class MakerCheckpoint
     /// Holds the checkpoint picked in a maker (a story or chat maker with <paramref name="withKinds"/>, else a portrait's).
     /// Picking what Settings › Pictures gives that maker lets the hold go, so it follows Settings again.
     /// </summary>
-    /// <param name="isAnima">Which of <paramref name="installed"/> are Anima checkpoints, by their files' headers (M35); null when none is.</param>
+    /// <param name="kindOf">What each of <paramref name="installed"/> is, by its file's header (M35, M45); null when every one is SDXL's.</param>
     public void Hold(string checkpoint, IReadOnlyList<string> installed, ImageModelCatalog catalog,
-        IReadOnlyCollection<PictureModelKind>? ready = null, bool withKinds = false, Func<string, bool>? isAnima = null)
+        IReadOnlyCollection<PictureModelKind>? ready = null, bool withKinds = false, Func<string, PictureModelKind>? kindOf = null)
     {
-        var held = DiffersFromSettings(checkpoint, installed, catalog, ready, withKinds, isAnima) ? ImageModelCatalog.Normalise(checkpoint) : null;
+        var held = DiffersFromSettings(checkpoint, installed, catalog, ready, withKinds, kindOf) ? ImageModelCatalog.Normalise(checkpoint) : null;
         if (withKinds) _story = held;
         else _portrait = held;
     }
 
     /// <summary>Holds a kind picked in a story or chat maker; picking the one Settings › Pictures chose lets the hold go.</summary>
     public void HoldKind(PictureKind kind, IReadOnlyList<string> installed, ImageModelCatalog catalog, IReadOnlyCollection<PictureModelKind> ready,
-        Func<string, bool>? isAnima = null) =>
-        _story = Settings(installed, catalog, ready, withKinds: true, isAnima).Kind == kind ? null : KindMark + kind.Id;
+        Func<string, PictureModelKind>? kindOf = null) =>
+        _story = Settings(installed, catalog, ready, withKinds: true, kindOf).Kind == kind ? null : KindMark + kind.Id;
 
     /// <summary>
     /// The checkpoint a portrait's maker starts on among those installed: the one held for portraits, else (none held, or
@@ -51,14 +51,14 @@ public sealed class MakerCheckpoint
     /// checkpoint whose file is gone stays held, so it is used again if the file comes back.
     /// </summary>
     /// <param name="installed">
-    /// The checkpoints a maker offers (<c>CheckpointChoices.Paths</c>: an Anima one only while Anima's shared files are here).
+    /// The checkpoints a maker offers (<c>CheckpointChoices.Paths</c>: only those whose shared files are here).
     /// </param>
-    public string? Among(IReadOnlyList<string> installed, ImageModelCatalog catalog, Func<string, bool>? isAnima = null) =>
-        Find(_portrait, installed) ?? Chosen(installed, catalog, isAnima);
+    public string? Among(IReadOnlyList<string> installed, ImageModelCatalog catalog, Func<string, PictureModelKind>? kindOf = null) =>
+        Find(_portrait, installed) ?? Chosen(installed, catalog, kindOf);
 
     /// <summary>Settings' checkpoint among those a maker offers: <see cref="ImageModelCatalog.ChosenAmong"/>, which keeps Pick automatically on SDXL checkpoints.</summary>
-    private static string? Chosen(IReadOnlyList<string> installed, ImageModelCatalog catalog, Func<string, bool>? isAnima) =>
-        catalog.ChosenAmong(installed, isAnima ?? (_ => false), sharedReady: true);
+    private static string? Chosen(IReadOnlyList<string> installed, ImageModelCatalog catalog, Func<string, PictureModelKind>? kindOf) =>
+        catalog.ChosenAmong(installed, kindOf);
 
     /// <summary>
     /// What a maker draws with (M33 step 5), as <c>ImagesMemory.Pick</c> decides for Images. A story or chat maker
@@ -67,12 +67,12 @@ public sealed class MakerCheckpoint
     /// held checkpoint, else Settings' checkpoint; never a kind.
     /// </summary>
     public (PictureKind? Kind, string? Checkpoint) Pick(IReadOnlyList<string> installed, ImageModelCatalog catalog,
-        IReadOnlyCollection<PictureModelKind> ready, bool withKinds, Func<string, bool>? isAnima = null)
+        IReadOnlyCollection<PictureModelKind> ready, bool withKinds, Func<string, PictureModelKind>? kindOf = null)
     {
-        if (!withKinds) return (null, Among(installed, catalog, isAnima));
+        if (!withKinds) return (null, Among(installed, catalog, kindOf));
         if (HeldKind is { } kind && ready.Contains(kind.Kind)) return (kind, null);
         if (Find(HeldForStories, installed) is { } found) return (null, found);
-        return Settings(installed, catalog, ready, withKinds: true, isAnima);
+        return Settings(installed, catalog, ready, withKinds: true, kindOf);
     }
 
     private static string? Find(string? held, IReadOnlyList<string> installed) =>
@@ -80,12 +80,12 @@ public sealed class MakerCheckpoint
 
     /// <summary>What Settings › Pictures gives a maker: its kind while ready (story and chat makers only), else its checkpoint.</summary>
     public static (PictureKind? Kind, string? Checkpoint) Settings(IReadOnlyList<string> installed, ImageModelCatalog catalog,
-        IReadOnlyCollection<PictureModelKind>? ready, bool withKinds, Func<string, bool>? isAnima = null) =>
-        withKinds && ready is not null && catalog.ChosenKindAmong(ready) is { } kind ? (kind, null) : (null, Chosen(installed, catalog, isAnima));
+        IReadOnlyCollection<PictureModelKind>? ready, bool withKinds, Func<string, PictureModelKind>? kindOf = null) =>
+        withKinds && ready is not null && catalog.ChosenKindAmong(ready) is { } kind ? (kind, null) : (null, Chosen(installed, catalog, kindOf));
 
     /// <summary>True when the checkpoint is not what Settings › Pictures would give (the maker says so under its list).</summary>
     public static bool DiffersFromSettings(string checkpoint, IReadOnlyList<string> installed, ImageModelCatalog catalog,
-        IReadOnlyCollection<PictureModelKind>? ready = null, bool withKinds = false, Func<string, bool>? isAnima = null) =>
-        Settings(installed, catalog, ready, withKinds, isAnima) is not (null, { } settings)
+        IReadOnlyCollection<PictureModelKind>? ready = null, bool withKinds = false, Func<string, PictureModelKind>? kindOf = null) =>
+        Settings(installed, catalog, ready, withKinds, kindOf) is not (null, { } settings)
         || !string.Equals(ImageModelCatalog.Normalise(settings), ImageModelCatalog.Normalise(checkpoint), StringComparison.OrdinalIgnoreCase);
 }

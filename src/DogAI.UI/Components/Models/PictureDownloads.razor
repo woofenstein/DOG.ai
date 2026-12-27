@@ -1,5 +1,5 @@
 @* Models › Get models › Pictures: the recommended image models, downloaded from Hugging Face into the image models
-   folder: SDXL's, then Anima's (its shared files and two pinned checkpoints, M35 step 3). What is on this PC, and its settings, is On this PC › Pictures (ImagesTab). Opening this only reads file
+   folder: SDXL's, then Anima's (its shared files and two pinned checkpoints, M35 step 3), then Krea 2's and Moss's shared files (M45 step 4). What is on this PC, and its settings, is On this PC › Pictures (ImagesTab). Opening this only reads file
    headers: it never starts the picture engine. *@
 @using DogAI.Engine.Images
 @implements IDisposable
@@ -42,6 +42,24 @@
         }
     </div>
 </section>
+
+@* Krea 2 and Moss (M45 step 4): the files each family shares. DOG.ai offers no checkpoint of theirs. A license that asks
+   something is a line of its own, never behind an ⓘ. *@
+@foreach (var family in CheckpointFamilies.Shown)
+{
+    <section class="group" id="@($"{family.Id}-downloads")" @key="family.Id">
+        <h3 class="group-title">@FamilyWords.Heading(family)</h3>
+        <Hint Class="note" About="@FamilyWords.Heading(family)" Tip="@FamilyWords.More(family)">@FamilyWords.About(family)</Hint>
+        <Hint Class="note" id="@($"{family.Id}-requires")" About="what a picture requires" Tip="@FamilyWords.RequiresMore(family)">@FamilyWords.Requires(family)</Hint>
+        @if (FamilyWords.Licence(family) is { } licence)
+        {
+            <Warn id="@($"{family.Id}-license")">@licence</Warn>
+        }
+        <div class="models">
+            <FamilyShared Family="family" OnChanged="ScanAsync" />
+        </div>
+    </section>
+}
 
 @if (_error is not null)
 {

@@ -29,7 +29,7 @@ public class AnimaScreenTests
     public void Every_screen_that_lists_checkpoints_asks_the_one_rule()
     {
         // No screen filters the folder's checkpoints itself or asks the catalog directly: an Anima checkpoint whose shared
-        // files are missing would be offered, and Pick automatically would not know which checkpoints are Anima.
+        // files are missing would be offered, and Pick automatically would not know which checkpoints are SDXL's.
         foreach (var file in UiFiles())
         {
             var text = File.ReadAllText(file);
@@ -49,9 +49,9 @@ public class AnimaScreenTests
     }
 
     [Fact]
-    public void Every_pick_of_a_checkpoint_is_told_which_ones_are_anima()
+    public void Every_pick_of_a_checkpoint_is_told_what_each_one_is()
     {
-        // The holds and Images' memory fall back to Settings' pick: each call passes the choices' own IsAnima, or Pick
+        // The holds and Images' memory fall back to Settings' pick: each call passes the choices' own KindOf, or Pick
         // automatically could land on an Anima checkpoint while an SDXL one is installed.
         var calls = new Regex(@"(MakerChoice\.(Pick|Hold|HoldKind)|MakerCheckpoint\.(Settings|DiffersFromSettings)|(Memory|ImagesChoice)\.(Pick|CheckpointAmong|Follows))\((?<args>[^;]*?)\);?\s*$", RegexOptions.Multiline);
         var seen = 0;
@@ -61,7 +61,7 @@ public class AnimaScreenTests
             {
                 if (!Regex.IsMatch(line, @"MakerChoice\.(Pick|Hold|HoldKind)\(|MakerCheckpoint\.(Settings|DiffersFromSettings)\(|(Memory|ImagesChoice)\.(Pick|CheckpointAmong|Follows)\(")) continue;
                 seen++;
-                Assert.True(line.Contains("IsAnima", StringComparison.Ordinal), $"{Path.GetFileName(file)}: {line.Trim()}");
+                Assert.True(line.Contains("_choices.KindOf", StringComparison.Ordinal), $"{Path.GetFileName(file)}: {line.Trim()}");
             }
         }
         Assert.True(seen >= 8, $"only {seen} calls found: the pattern no longer matches the screens");
@@ -79,15 +79,14 @@ public class AnimaScreenTests
         // With the shared files here both are offered, and nothing chosen means the SDXL one although the Anima one sorts first.
         var ready = new CheckpointChoices([anima, sdxl], [], null);
         Assert.Equal(sdxl.RelativePath, ready.Chosen(catalog));
-        Assert.True(ready.IsAnima(anima.RelativePath));
-        Assert.False(ready.IsAnima(sdxl.RelativePath));
+        Assert.Equal(PictureModelKind.Anima, ready.KindOf(anima.RelativePath));
+        Assert.Equal(PictureModelKind.Sdxl, ready.KindOf(sdxl.RelativePath));
         // Alone, the Anima one is what Pick automatically takes.
         Assert.Equal(anima.RelativePath, new CheckpointChoices([anima], [], null).Chosen(catalog));
         // Waiting for its shared files it is not offered, found or chosen.
         var waiting = new CheckpointChoices([], [anima], null);
         Assert.Null(waiting.Chosen(catalog));
         Assert.Null(waiting.Find(anima.RelativePath));
-        Assert.False(waiting.IsAnima(anima.RelativePath));
     }
 
     [Fact]
@@ -127,7 +126,7 @@ public class AnimaScreenTests
         var images = Read("Pages", "ImagesMake.razor");
         Assert.Contains("ImagesDraw.Model(_root, _checkpoint.RelativePath, _checkpoint.Verdict, _card, controls)", images);
         Assert.Contains("ImagesDraw.Fitting(controls, _checkpoint.Verdict", images);
-        Assert.Contains("kind: anima ? PictureModelKind.Anima : PictureModelKind.Sdxl", images);
+        Assert.Contains("kind: checkpointKind", images);
         // The maker: the verdict for a new draw, the try's own kind for a redraw.
         var maker = Read("Components", "Images", "PictureMaker.razor");
         Assert.Equal(2, Regex.Matches(maker, Regex.Escape("_tries.DrawAsync(_root!, _checkpoint!.RelativePath, _checkpoint.Verdict, _settings!")).Count);
@@ -189,7 +188,7 @@ public class AnimaScreenTests
         Assert.Contains("[Parameter] public ImageFileVerdict? Checkpoint { get; set; }", finder);
         Assert.Contains("LoraKinds.Fits(f.Facts, checkpoint)", finder);
         // The kind is part of what makes the list stale, so switching checkpoints lists the other kind's LoRAs at once.
-        Assert.Contains("_seenAnima != Anima", finder);
+        Assert.Contains("_seenKind != Kind", finder);
         Assert.Contains("Checkpoint=\"@_checkpoint?.Verdict\"", Read("Pages", "ImagesMake.razor"));
         var tab = Read("Components", "Models", "ImagesTab.razor");
         Assert.Contains("Checkpoint=\"@c.Verdict\"", tab);
@@ -275,14 +274,21 @@ public class AnimaScreenTests
         Assert.Equal("Not on this PC.", AnimaWords.StateLine(none));
         Assert.Contains("isn’t the right file", AnimaWords.WrongLine(Look(PictureKindFileState.Wrong, Ready)));
         // A waiting checkpoint's line is the shared files' own.
-        Assert.Equal(AnimaFiles.Missing(none) + " This checkpoint can’t draw until they’re here.", AnimaWords.Waiting(none));
-        Assert.True(AnimaWords.WaitingCanGet(none));
+        var anima = new ImageFile(ImageFolders.Checkpoints, "a.safetensors", @"C:\m\image\checkpoints\a.safetensors", 1, TestCheckpoints.Anima, null);
+        var waiting = new CheckpointChoices([], [anima], none);
+        Assert.Equal(AnimaFiles.Missing(none), waiting.MissingFor("a.safetensors"));
+        Assert.True(waiting.CanGet("a.safetensors"));
         // While a download brings them, the line says so and points nowhere.
-        var arriving = Look(PictureKindFileState.Arriving, Ready);
-        Assert.StartsWith("Anima’s shared files are still being downloaded", AnimaWords.Waiting(arriving));
-        Assert.False(AnimaWords.WaitingCanGet(arriving));
-        Assert.Null(AnimaWords.Waiting(Look(Ready, Ready)));
-        Assert.Null(AnimaWords.Waiting(null));
+        var arriving = waiting with { Anima = Look(PictureKindFileState.Arriving, Ready) };
+        Assert.StartsWith("Anima’s shared files are still being downloaded", arriving.MissingFor("a.safetensors"));
+        Assert.False(arriving.CanGet("a.safetensors"));
+        // An offered checkpoint, one that is gone and none at all wait for nothing.
+        var offered = new CheckpointChoices([anima], [], Look(Ready, Ready));
+        foreach (var path in new[] { "a.safetensors", "gone.safetensors", null })
+        {
+            Assert.Null(offered.MissingFor(path));
+            Assert.False(offered.CanGet(path));
+        }
     }
 
     [Fact]
@@ -312,7 +318,7 @@ public class AnimaScreenTests
         // Not offered while waiting: Draw with this is only for a checkpoint that can draw.
         Assert.Contains("c.RelativePath != _chosen && _choices.Find(c.RelativePath) is not null", tab);
         // The shared files arriving make its checkpoints drawable: the tab reads the folder again.
-        Assert.Contains("job.UseCase is ImageDownloads.UseCase or AnimaFiles.UseCase", tab);
+        Assert.Contains("job.UseCase is ImageDownloads.UseCase or AnimaFiles.UseCase || CheckpointFamilies.All.Any(f => f.UseCase == job.UseCase)", tab);
 
         var shared = Read("Components", "Models", "AnimaShared.razor");
         foreach (var id in new[] { "anima-shared", "anima-shared-download", "anima-shared-installed", "anima-shared-files", "anima-shared-wrong", "anima-shared-here", "anima-here-state", "anima-here-files", "anima-here-delete", "anima-here-delete-why", "anima-here-folder", "anima-delete-confirm", "anima-delete-yes", "anima-delete-no" })
@@ -386,7 +392,7 @@ public class AnimaScreenTests
     public void The_card_says_what_guidance_1_expects_and_that_draft_is_standard_at_few_steps()
     {
         var card = Read("Components", "Models", "CheckpointCard.razor");
-        Assert.Contains("@if (Draft.Guidance <= 1)", card);
+        Assert.Contains("if (Draft.Guidance <= 1)", card);
         Assert.Contains("id=\"card-guidance-one\"", card);
         Assert.Contains("@if (Draft.Steps <= PictureLevels.DraftFloor)", card);
         Assert.Contains("id=\"card-draft-same\"", card);
@@ -402,15 +408,15 @@ public class AnimaScreenTests
             Assert.True(plain.Guidance > 1 && plain.Steps > PictureLevels.DraftFloor);
 
         // An Anima card: its family cannot be changed, its rating line is Anima's, and the three fields it has no use for are hidden, not removed.
-        Assert.Contains("[Parameter] public bool Anima { get; set; }", card);
-        Assert.Contains("Anima ? AnimaWords.RatingSource : RatingSource(Draft.Family)", card);
-        Assert.Equal(3, Regex.Matches(card, "hidden=\"@Anima\"").Count);
-        Assert.Contains("Anima=\"@LoraKinds.IsAnima(c.Verdict)\"", Read("Components", "Models", "ImagesTab.razor"));
+        Assert.Contains("[Parameter] public PictureModelKind Kind { get; set; }", card);
+        Assert.Contains("Anima ? AnimaWords.RatingSource : Shared is { } rated ? FamilyWords.RatingSource(rated) : RatingSource(Draft.Family)", card);
+        Assert.Equal(3, Regex.Matches(card, "hidden=\"@OwnFiles\"").Count);
+        Assert.Contains("Kind=\"@LoraKinds.KindOf(c.Verdict)\"", Read("Components", "Models", "ImagesTab.razor"));
     }
 
     [Fact]
     public void The_line_under_a_chosen_picture_model_kind_names_both_kinds_of_checkpoint()
     {
-        Assert.EndsWith("Portraits need an SDXL or Anima checkpoint.", PictureKindDownloads.WhereUsed(PictureKinds.QwenImage, null));
+        Assert.EndsWith(PictureKindDownloads.PortraitsNeed, PictureKindDownloads.WhereUsed(PictureKinds.QwenImage, null));
     }
 }

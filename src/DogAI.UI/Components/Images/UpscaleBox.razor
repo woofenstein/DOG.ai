@@ -181,7 +181,7 @@
     private async Task LookAsync()
     {
         var root = Root;
-        // M35: the checkpoints a redraw may load (an Anima one only while Anima's shared files are here; off the page's thread).
+        // M35, M45: the checkpoints a redraw may load (one with shared files only while they are here; off the page's thread).
         (_files, _choices) = root is null ? ([], CheckpointChoices.None) : await Task.Run(() => CheckpointChoices.Read(root));
         _upscalers = ImageLibrary.Upscalers(_files);
         var folder = root is null ? null : System.IO.Path.Combine(root, ImageFolders.Upscalers);
@@ -211,8 +211,7 @@
     /// <summary>A redraw needs everything the picture was drawn with: its checkpoint, its VAE and its LoRAs.</summary>
     private string? RedrawWhy =>
         Root is null ? "No models folder is set."
-        : _choices.Anima is { Ready: false } look && _choices.Waiting.Any(c => string.Equals(ImageModelCatalog.Normalise(c.RelativePath), ImageModelCatalog.Normalise(Source.Checkpoint), StringComparison.OrdinalIgnoreCase))
-            ? $"{AnimaFiles.Missing(look)} Get them in {ScreenNames.Name(ModelsPlaces.GetPicturesName)}."
+        : _choices.MissingFor(Source.Checkpoint) is { } missing ? $"{missing} Get them in {ScreenNames.Name(ModelsPlaces.GetPicturesName)}."
         : _choices.Find(Source.Checkpoint) is null ? $"This picture’s checkpoint ({ImagesPanels.CheckpointName(Source.Checkpoint)}) isn’t in the checkpoints folder anymore, so DOG.ai can’t draw it again. {ScreenNames.Name(PictureUpscale.EnlargeTitle)} doesn’t need it."
         : Source.Kind == PictureModelKind.Sdxl && Source.Vae is { } vae && !Has(ImageFileKind.Vae, vae) ? $"This picture’s VAE ({ImagesPanels.CheckpointName(vae)}) isn’t in the vae folder anymore, so DOG.ai can’t draw it again."
         : (Source.Request.Loras ?? []).FirstOrDefault(l => !Has(ImageFileKind.Lora, l.Path)) is { } gone ? $"This picture’s LoRA ({ImagesPanels.CheckpointName(gone.Path)}) isn’t in the loras folder anymore, so DOG.ai can’t draw it again."
@@ -241,11 +240,11 @@
         if (Root is not { } root) return null;
         if (Card.Model is { } chosen) return chosen;
         if (_choices.Find(Source.Checkpoint) is not null)
-            return Source.Kind == PictureModelKind.Anima ? Source.ModelIn(root) : ImageFolders.ModelFor(root, ImageModelCatalog.Normalise(Source.Checkpoint), null, Source.Prediction);
+            return ImageFolders.SharedModelFor(root, ImageModelCatalog.Normalise(Source.Checkpoint), Source.Kind)
+                ?? ImageFolders.ModelFor(root, ImageModelCatalog.Normalise(Source.Checkpoint), null, Source.Prediction);
         if (_choices.Offered.FirstOrDefault() is not { } any) return null;
-        return LoraKinds.IsAnima(any.Verdict)
-            ? AnimaFiles.ModelFor(root, ImageModelCatalog.Normalise(any.RelativePath))
-            : ImageFolders.ModelFor(root, ImageModelCatalog.Normalise(any.RelativePath), null, ImagePrediction.Auto);
+        return ImageFolders.SharedModelFor(root, ImageModelCatalog.Normalise(any.RelativePath), LoraKinds.KindOf(any.Verdict))
+            ?? ImageFolders.ModelFor(root, ImageModelCatalog.Normalise(any.RelativePath), null, ImagePrediction.Auto);
     }
 
     private string? StatusText
@@ -253,7 +252,7 @@
         get
         {
             if (!Working) return _status;
-            var stage = Session.Progress is { } p ? PictureWords.Of(p)
+            var stage = Session.Progress is { } p ? PictureWords.Of(p, Card.Model?.Kind)
                 : Engine.State == EngineState.Loading ? "Waiting for the chat model to finish loading…" : null;
             return ImagesPanels.Upscaling(stage);
         }

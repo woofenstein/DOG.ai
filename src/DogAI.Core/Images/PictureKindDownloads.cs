@@ -47,6 +47,7 @@ public static class PictureKindDownloads
     {
         PictureFileRole.Model => "Diffusion model",
         PictureFileRole.TextEncoder => "Text encoder",
+        PictureFileRole.Tokenizer => "Tokenizer",
         _ => "VAE",
     };
 
@@ -97,6 +98,9 @@ public static class PictureKindDownloads
     /// <summary>The line under a gated set (FLUX.2 klein 9B).</summary>
     public const string GatedNote = "Requires your Hugging Face token. Accept its license on its Hugging Face page first, then add your token under **Connection**.";
 
+    /// <summary>What portraits are drawn with, said when there is no checkpoint: every family a checkpoint may be of.</summary>
+    public static string PortraitsNeed => $"Portraits need an {(CheckpointFamilies.OnScreens ? "SDXL, Anima, Krea 2 or Moss" : "SDXL or Anima")} checkpoint.";
+
     /// <summary>
     /// The line under the Pictures choice while a kind is chosen (M33 step 3; since step 4 <b>Images</b> draws with it,
     /// since step 5 story and chat pictures too). Portraits stay on an SDXL checkpoint (M33 step 5).
@@ -111,6 +115,6 @@ public static class PictureKindDownloads
             ? $"**Images**, story pictures and chat pictures use {kind.Name}. "
             : $"Story pictures and chat pictures use {kind.Name}. **Images** uses the model picked there. To use {kind.Name} there too, pick it in the **Model** group. ") +
         (checkpoint is null
-            ? "Portraits need an SDXL or Anima checkpoint."
+            ? PortraitsNeed
             : $"Portraits use {ScreenNames.Value(checkpoint)}.");
 }

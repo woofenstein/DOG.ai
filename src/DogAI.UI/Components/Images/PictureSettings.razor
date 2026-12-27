@@ -33,7 +33,7 @@
         </select>
         @if (Kind is { } kind)
         {
-            <Hint Inline id="pictures-kind-note"><Marked Text="@PictureKindDownloads.WhereUsed(kind, _checkpoints.FirstOrDefault(c => c.RelativePath == _chosen)?.Name, ImagesChoice.Follows(kind, _choices.Paths, [.. _kinds.Select(k => k.Kind)], Catalog, _choices.IsAnima))" /></Hint>
+            <Hint Inline id="pictures-kind-note"><Marked Text="@PictureKindDownloads.WhereUsed(kind, _checkpoints.FirstOrDefault(c => c.RelativePath == _chosen)?.Name, ImagesChoice.Follows(kind, _choices.Paths, [.. _kinds.Select(k => k.Kind)], Catalog, _choices.KindOf))" /></Hint>
         }
         else
         {
@@ -114,7 +114,7 @@
         Catalog.Changed += Refresh;
         Extra.Changed += Refresh;
         var root = (await SettingsStore.LoadAsync()).ImageFolder();
-        // M35: the checkpoints offered (an Anima one only while Anima's shared files are here), read off the page's thread.
+        // M35, M45: the checkpoints offered (one with shared files only while they are here), read off the page's thread.
         (_, _choices) = await Task.Run(() => CheckpointChoices.Read(root));
         _checkpoints = _choices.Offered;
         _chosen = _choices.Chosen(Catalog);

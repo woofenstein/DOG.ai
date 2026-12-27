@@ -348,19 +348,20 @@ public sealed class ImageModelCatalog(IDocumentStore? documents = null)
 
     /// <summary>
     /// The checkpoint to draw with among those installed (M35, the owner's default 6; the one rule since step 3). The chosen
-    /// one when it is installed (an Anima one only while Anima's shared files are here). Otherwise **Pick automatically
-    /// stays on SDXL checkpoints**: the first of them, so dropping an Anima file in changes nothing until the owner picks
-    /// it (a file named "anima…" would sort before "illustrious…"). Only with no SDXL checkpoint on this PC is it the
-    /// first Anima checkpoint, and never while the shared files are missing.
+    /// one when it is installed. Otherwise **Pick automatically stays on SDXL checkpoints**: the first of them, so dropping
+    /// an Anima, Krea 2 or Moss file in changes nothing until the owner picks it (a file named "anima…" would sort before
+    /// "illustrious…"). Only with no SDXL checkpoint on this PC is it the first Anima one, and only without one of those
+    /// the first of any other family (M45: those fill the card).
     /// </summary>
-    /// <param name="isAnima">Whether an installed checkpoint is an Anima one, by its file's header.</param>
-    /// <param name="sharedReady">Whether Anima's two shared files are on this PC (<see cref="AnimaLook.Ready"/>).</param>
-    public string? ChosenAmong(IReadOnlyList<string> installed, Func<string, bool> isAnima, bool sharedReady)
+    /// <param name="installed">The checkpoints offered: one whose family's shared files are missing is not among them (<c>CheckpointChoices</c>).</param>
+    /// <param name="kindOf">What an installed checkpoint is, by its file's header; null when every one is SDXL's.</param>
+    public string? ChosenAmong(IReadOnlyList<string> installed, Func<string, PictureModelKind>? kindOf)
     {
-        var usable = installed.Where(c => sharedReady || !isAnima(c)).ToList();
-        return usable.FirstOrDefault(c => string.Equals(Normalise(c), _doc.Chosen, StringComparison.OrdinalIgnoreCase))
-            ?? usable.FirstOrDefault(c => !isAnima(c))
-            ?? usable.FirstOrDefault();
+        PictureModelKind Of(string checkpoint) => kindOf?.Invoke(checkpoint) ?? PictureModelKind.Sdxl;
+        return installed.FirstOrDefault(c => string.Equals(Normalise(c), _doc.Chosen, StringComparison.OrdinalIgnoreCase))
+            ?? installed.FirstOrDefault(c => Of(c) == PictureModelKind.Sdxl)
+            ?? installed.FirstOrDefault(c => Of(c) == PictureModelKind.Anima)
+            ?? installed.FirstOrDefault();
     }
 
     /// <summary>Paths inside a folder are kept with forward slashes, so the same file always has the same name.</summary>

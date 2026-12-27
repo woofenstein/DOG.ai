@@ -119,9 +119,9 @@ public sealed class CheckpointFamilyTests : IDisposable
     }
 
     [Fact]
-    public void Until_the_screens_are_wired_the_files_are_recognised_but_not_offered()
+    public void Until_the_memory_lines_are_measured_the_files_are_recognised_but_not_offered()
     {
-        Assert.False(CheckpointFamilies.OnScreens, "M45 step 4 turns this on: see what its summary asks for first, the measured memory lines among it.");
+        Assert.False(CheckpointFamilies.OnScreens, "The screens are ready (M45 step 4). Turn this on only once the memory lines are measured in the app.");
         static ImageFile File(string folder, ImageFileVerdict v) => new(folder, "f.safetensors", Root + @"\" + folder + @"\f.safetensors", 1, v, null);
         Assert.False(File(ImageFolders.Checkpoints, KreaCheckpoint).Usable);
         Assert.False(File(ImageFolders.Checkpoints, MossCheckpoint).Usable);

@@ -151,8 +151,12 @@ public static class ImagesDraw
         })];
 
     /// <summary>What stops a Draw, in plain words, or nothing: the controls' problems and the request's (an empty prompt).</summary>
-    public static IReadOnlyList<string> Problems(string prompt, string negativePrompt, ImagesControls controls) =>
-        [.. controls.Problems().Concat(Request(prompt, negativePrompt, controls).Problems()).Distinct()];
+    /// <param name="checkpoint">What the checkpoint is, by its file's header: a family may refuse more (M45: Moss a hires fix over ×1.5).</param>
+    public static IReadOnlyList<string> Problems(string prompt, string negativePrompt, ImagesControls controls, PictureModelKind checkpoint = PictureModelKind.Sdxl)
+    {
+        var request = Request(prompt, negativePrompt, controls);
+        return [.. controls.Problems().Concat(request.Problems()).Concat(CheckpointFamilies.Of(checkpoint)?.Problems(request) ?? []).Distinct()];
+    }
 
     /// <summary>
     /// The raw request for a picture model kind (M33 step 4): what is typed, exactly as typed, with the controls a kind
@@ -288,11 +292,11 @@ public sealed class ImagesMemory(IDocumentStore? documents = null)
     public string? Checkpoint => _doc.Checkpoint;
 
     /// <summary>The checkpoint to draw with among those installed: the one picked here, else the Pictures default, else the first.</summary>
-    /// <param name="installed">The checkpoints Images offers (<c>CheckpointChoices.Paths</c>: an Anima one only while Anima's shared files are here).</param>
-    /// <param name="isAnima">Which of them are Anima checkpoints, by their files' headers (M35); null when none is.</param>
-    public string? CheckpointAmong(IReadOnlyList<string> installed, ImageModelCatalog catalog, Func<string, bool>? isAnima = null) =>
+    /// <param name="installed">The checkpoints Images offers (<c>CheckpointChoices.Paths</c>: only those whose shared files are here).</param>
+    /// <param name="kindOf">What each of them is, by its file's header (M35, M45); null when every one is SDXL's.</param>
+    public string? CheckpointAmong(IReadOnlyList<string> installed, ImageModelCatalog catalog, Func<string, PictureModelKind>? kindOf = null) =>
         installed.FirstOrDefault(c => string.Equals(ImageModelCatalog.Normalise(c), _doc.Checkpoint, StringComparison.OrdinalIgnoreCase))
-        ?? catalog.ChosenAmong(installed, isAnima ?? (_ => false), sharedReady: true);
+        ?? catalog.ChosenAmong(installed, kindOf);
 
     /// <summary>Picks the Images section's checkpoint; null follows the Pictures default again. Ends a kind picked here (M33 step 4).</summary>
     public async Task ChooseAsync(string? checkpoint, CancellationToken ct = default)
@@ -328,19 +332,19 @@ public sealed class ImagesMemory(IDocumentStore? documents = null)
     /// <param name="installed">The usable checkpoints, by their paths inside the checkpoints folder.</param>
     /// <param name="ready">The kinds whose files are all ready (<c>PictureKindLibrary.Ready</c>).</param>
     public (PictureKind? Kind, string? Checkpoint) Pick(IReadOnlyList<string> installed, IReadOnlyCollection<PictureModelKind> ready, ImageModelCatalog catalog,
-        Func<string, bool>? isAnima = null)
+        Func<string, PictureModelKind>? kindOf = null)
     {
         if (PictureKinds.ById(_doc.Kind) is { } own && ready.Contains(own.Kind)) return (own, null);
         if (installed.FirstOrDefault(c => string.Equals(ImageModelCatalog.Normalise(c), _doc.Checkpoint, StringComparison.OrdinalIgnoreCase)) is { } mine)
             return (null, mine);
         if (catalog.ChosenKindAmong(ready) is { } settings) return (settings, null);
-        return catalog.ChosenAmong(installed, isAnima ?? (_ => false), sharedReady: true) is { } checkpoint ? (null, checkpoint) : (null, null);
+        return catalog.ChosenAmong(installed, kindOf) is { } checkpoint ? (null, checkpoint) : (null, null);
     }
 
     /// <summary>True when the Images section draws with <paramref name="kind"/> now (<see cref="Pick"/>): what Settings' line says.</summary>
     public bool Follows(PictureKind kind, IReadOnlyList<string> installed, IReadOnlyCollection<PictureModelKind> ready, ImageModelCatalog catalog,
-        Func<string, bool>? isAnima = null) =>
-        Pick(installed, ready, catalog, isAnima).Kind == kind;
+        Func<string, PictureModelKind>? kindOf = null) =>
+        Pick(installed, ready, catalog, kindOf).Kind == kind;
 
     /// <summary>
     /// Forgets the kind picked here when its set is deleted (M33 step 4, as Settings does since step 3): getting it again
@@ -401,16 +405,16 @@ public sealed class ImagesMemory(IDocumentStore? documents = null)
     /// <summary>
     /// The controls for a checkpoint: each one as the owner left it, else as <see cref="ImagesControls.StartFor"/>
     /// gives it from the checkpoint's card. The sampling numbers and the VAE are remembered per checkpoint (a card
-    /// differs from checkpoint to checkpoint); the LoRAs in use per kind of checkpoint (M35 step 4: SDXL's and Anima's);
+    /// differs from checkpoint to checkpoint); the LoRAs in use per kind of checkpoint (M35 step 4, M45 step 4);
     /// size, seed, hires fix and the count are shared. The seed is held
     /// only while DOG.ai runs (M28): at every start it is new.
     /// </summary>
     /// <param name="start">Settings › Pictures, "Default size": the size until the owner picks another one here.</param>
-    /// <param name="anima">
-    /// True for an Anima checkpoint, by its file's header (M35 step 4): the LoRAs in use are kept per kind of checkpoint,
-    /// since a LoRA is drawn only with its own kind. Picking a checkpoint of the other kind never undoes this one's list.
+    /// <param name="kind">
+    /// What the checkpoint is, by its file's header (M35 step 4): the LoRAs in use are kept per kind of checkpoint, since a
+    /// LoRA is drawn only with its own kind. Picking a checkpoint of another kind never undoes this one's list.
     /// </param>
-    public ImagesControls For(string checkpoint, CheckpointSettings card, PictureSize startSize, bool anima = false)
+    public ImagesControls For(string checkpoint, CheckpointSettings card, PictureSize startSize, PictureModelKind kind = PictureModelKind.Sdxl)
     {
         var start = ImagesControls.StartFor(card, startSize);
         var sampling = _doc.Sampling.TryGetValue(ImageModelCatalog.Normalise(checkpoint), out var saved) ? saved : start.Sampling;
@@ -418,7 +422,7 @@ public sealed class ImagesMemory(IDocumentStore? documents = null)
             sampling,
             _doc.Width ?? start.Width,
             _doc.Height ?? start.Height,
-            [.. (anima ? _doc.AnimaLoras : _doc.Loras) ?? []],
+            [.. _doc.LorasOf(kind) ?? []],
             _seed,
             _doc.HiresOn,
             _doc.Hires ?? PictureLevels.FineHires(sampling.Steps),
@@ -435,8 +439,8 @@ public sealed class ImagesMemory(IDocumentStore? documents = null)
     /// </summary>
     /// <param name="startSize">As for <see cref="For"/>. A size equal to where the section starts is not remembered, so
     /// saving another control never fixes the size: it goes on following Settings until the owner picks another.</param>
-    /// <param name="anima">As for <see cref="For"/>: which kind of checkpoint's LoRAs in use these are. The other kind's list is left as it is.</param>
-    public async Task SaveAsync(string checkpoint, CheckpointSettings card, ImagesControls controls, PictureSize startSize, CancellationToken ct = default, bool anima = false)
+    /// <param name="kind">As for <see cref="For"/>: which kind of checkpoint's LoRAs in use these are. Every other kind's list is left as it is.</param>
+    public async Task SaveAsync(string checkpoint, CheckpointSettings card, ImagesControls controls, PictureSize startSize, CancellationToken ct = default, PictureModelKind kind = PictureModelKind.Sdxl)
     {
         if (!ImageRequest.IsSafeRelativePath(checkpoint))
             throw new InvalidOperationException("The checkpoint must be named by its path inside the checkpoints folder.");
@@ -444,7 +448,7 @@ public sealed class ImagesMemory(IDocumentStore? documents = null)
 
         var name = ImageModelCatalog.Normalise(checkpoint);
         // Hires numbers nobody set go on following the step count, also when this very save changes the steps.
-        var following = _doc.Hires is null && controls.Hires == For(checkpoint, card, startSize, anima).Hires;
+        var following = _doc.Hires is null && controls.Hires == For(checkpoint, card, startSize, kind).Hires;
         var sampling = controls.Sampling with
         {
             Scheduler = string.IsNullOrWhiteSpace(controls.Sampling.Scheduler) ? null : controls.Sampling.Scheduler,
@@ -458,9 +462,7 @@ public sealed class ImagesMemory(IDocumentStore? documents = null)
         _doc.Width = chosen ? controls.Width : null;
         _doc.Height = chosen ? controls.Height : null;
         _doc.SizeChosen = true;
-        List<LoraUse>? loras = controls.Loras.Count == 0 ? null : [.. controls.Loras.Select(l => l with { Path = ImageModelCatalog.Normalise(l.Path) })];
-        if (anima) _doc.AnimaLoras = loras;
-        else _doc.Loras = loras;
+        _doc.SetLoras(kind, controls.Loras.Count == 0 ? null : [.. controls.Loras.Select(l => l with { Path = ImageModelCatalog.Normalise(l.Path) })]);
         _seed = controls.Seed;
         _doc.HiresOn = controls.HiresOn;
         _doc.Hires = following || controls.Hires == PictureLevels.FineHires(sampling.Steps) ? null : controls.Hires;
@@ -511,6 +513,8 @@ public sealed class ImagesMemory(IDocumentStore? documents = null)
         // M35 step 4: an Anima checkpoint's own list, by the same rule. What a LoRA's file is cannot be read here, so a
         // list from before the step may hold a LoRA of the other kind: the page shows it as left out and never sends it.
         clean.AnimaLoras = Uses(doc.AnimaLoras);
+        // M45 step 4: Krea 2's and Moss's, each by its family's id; a list of no family DOG.ai knows is dropped.
+        foreach (var family in CheckpointFamilies.All) clean.SetLoras(family.Kind, Uses(doc.LorasOf(family.Kind)));
         // A seed written before M28 is not read: every start begins on New seed (the owner's decision, 2026-11-21).
         clean.Count = doc.Count is >= 1 and <= ImageRequest.MaxCount ? doc.Count : null;
         // A hires fix the request would refuse at the remembered size is dropped, and with it the switch.
@@ -559,6 +563,26 @@ public sealed class ImagesMemory(IDocumentStore? documents = null)
         /// from before, which reads as none.
         /// </summary>
         public List<LoraUse>? AnimaLoras { get; set; }
+
+        /// <summary>
+        /// The same for the families of <see cref="CheckpointFamilies"/> (M45 step 4: Krea 2, Moss), by the family's id.
+        /// Absent, or without a family, reads as none.
+        /// </summary>
+        public Dictionary<string, List<LoraUse>>? FamilyLoras { get; set; }
+
+        /// <summary>The LoRAs in use with checkpoints of a kind: the one place that says which list is whose.</summary>
+        internal List<LoraUse>? LorasOf(PictureModelKind kind) =>
+            kind == PictureModelKind.Anima ? AnimaLoras
+            : CheckpointFamilies.Of(kind) is { } family ? FamilyLoras?.GetValueOrDefault(family.Id)
+            : Loras;
+
+        internal void SetLoras(PictureModelKind kind, List<LoraUse>? loras)
+        {
+            if (kind == PictureModelKind.Anima) AnimaLoras = loras;
+            else if (CheckpointFamilies.Of(kind) is not { } family) Loras = loras;
+            else if (loras is not null) (FamilyLoras ??= [])[family.Id] = loras;
+            else if (FamilyLoras?.Remove(family.Id) == true && FamilyLoras.Count == 0) FamilyLoras = null;
+        }
 
         // No seed since M28: a seed is held only while DOG.ai runs (ImagesMemory._seed). One in a document from
         // before is an unknown field now, left out when it is read and gone at the next save.

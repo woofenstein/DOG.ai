@@ -53,6 +53,10 @@ public static class CheckpointFamilyLibrary
         return copied;
     }
 
+    /// <summary>The missing files of <paramref name="look"/> that <see cref="CopyShared"/> would copy instead of a download.</summary>
+    public static IReadOnlyList<PictureFileRole> Copyable(FamilyLook look) => look.Root is not { } root ? []
+        : [.. look.Family.Shared.Where(f => look.ToGet.Contains(f.Role) && Source(root, look.Family, f) is not null).Select(f => f.Role)];
+
     /// <summary>The same pinned file in another model's folder, or null.</summary>
     private static string? Source(string imageRoot, CheckpointFamily family, PictureKindFile file)
     {

@@ -95,7 +95,7 @@
 
     /// <summary>
     /// What the checkpoint in use is, by its file's header (M35): only LoRAs made for its kind are listed, since a LoRA
-    /// of the other kind fails the whole picture. Null lists every LoRA (a place that draws nothing itself).
+    /// of another kind fails the whole picture. Null lists every LoRA (a place that draws nothing itself).
     /// </summary>
     [Parameter] public ImageFileVerdict? Checkpoint { get; set; }
 
@@ -117,11 +117,11 @@
     private IReadOnlyList<LoraFile>? _seenLoras;
     private TagList? _seenTags;
     private string? _seenUse;
-    private bool? _seenAnima;
+    private PictureModelKind? _seenKind;
     private bool _stale = true;
 
-    /// <summary>Whether the checkpoint in use is an Anima one; null with no checkpoint given.</summary>
-    private bool? Anima => Checkpoint is { } c ? LoraKinds.IsAnima(c) : null;
+    /// <summary>What the checkpoint in use is; null with no checkpoint given.</summary>
+    private PictureModelKind? Kind => Checkpoint is { } c ? LoraKinds.KindOf(c) : null;
 
     protected override void OnInitialized()
     {
@@ -147,8 +147,8 @@
     protected override void OnParametersSet()
     {
         var use = string.Join('|', InUse);
-        if (!_stale && ReferenceEquals(_seenLoras, Loras) && ReferenceEquals(_seenTags, TagList.Current) && use == _seenUse && _seenAnima == Anima) return;
-        if (!ReferenceEquals(_seenLoras, Loras) || !ReferenceEquals(_seenTags, TagList.Current) || _seenAnima != Anima) _stale = true;
+        if (!_stale && ReferenceEquals(_seenLoras, Loras) && ReferenceEquals(_seenTags, TagList.Current) && use == _seenUse && _seenKind == Kind) return;
+        if (!ReferenceEquals(_seenLoras, Loras) || !ReferenceEquals(_seenTags, TagList.Current) || _seenKind != Kind) _stale = true;
         _seenUse = use;
         Relist();
     }
@@ -159,7 +159,7 @@
         {
             _seenLoras = Loras;
             _seenTags = TagList.Current;
-            _seenAnima = Anima;
+            _seenKind = Kind;
             _facts.Clear();
             // Only the LoRAs made for the kind of checkpoint in use (M35), by each file's own header.
             var fitting = Checkpoint is { } checkpoint ? Loras.Where(f => LoraKinds.Fits(f.Facts, checkpoint)).ToList() : Loras;

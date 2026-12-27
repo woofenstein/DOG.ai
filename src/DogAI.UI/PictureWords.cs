@@ -19,11 +19,13 @@ public static class PictureWords
     };
 
     /// <summary>
-    /// The same for a picture model kind (M33 step 4): its first picture reads the model and its text encoder, about a
-    /// minute for Qwen-Image-2512 (73 s in the app), not a few seconds as a checkpoint does.
+    /// The same for a model that takes long to load: a picture model kind (M33 step 4: 73 s for Qwen-Image-2512's first
+    /// picture in the app) or a Krea 2 or Moss checkpoint (M45 step 1: 30 to 63 s), with their text encoders; not a few
+    /// seconds as another checkpoint does.
     /// </summary>
-    public static string Of(ImageProgress p, PictureKind? kind) =>
-        kind is not null && p.Stage is "conditioning" or "preparing"
-            ? $"Reading the prompt (the first picture also loads {kind.Name}, up to a minute or two)…"
+    /// <param name="model">What draws: a kind, or the kind of the checkpoint; null when it isn't known.</param>
+    public static string Of(ImageProgress p, PictureModelKind? model) =>
+        model is { } drawn && (PictureKinds.Of(drawn)?.Name ?? CheckpointFamilies.Of(drawn)?.Name) is { } name && p.Stage is "conditioning" or "preparing"
+            ? $"Reading the prompt (the first picture also loads {name}, up to a minute or two)…"
             : Of(p);
 }

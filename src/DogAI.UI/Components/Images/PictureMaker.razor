@@ -507,8 +507,8 @@
         var root = _root;
         // The tag check follows the image folder in use now (it may have been changed since DOG.ai started).
         await ExtraTagList.FollowAsync(root);
-        // Read once at open (M27: never a list another thread changes). M35: an Anima checkpoint is offered only while
-        // Anima's shared files are here (that look hashes a VAE once, so off the page's thread).
+        // Read once at open (M27: never a list another thread changes). M35, M45: a checkpoint with shared files is offered
+        // only while they are here (that look hashes a VAE once, so off the page's thread).
         (_files, _choices) = await Task.Run(() => CheckpointChoices.Read(root));
         _checkpoints = _choices.Offered;
         // The kinds whose files are ready (M33 step 5; reading them hashes a VAE, so off the page's thread).
@@ -520,7 +520,7 @@
         // With nobody in the picture who could say it (General), a quoted line is words written somewhere: on a sign.
         _lines = [.. (Lines ?? []).Select(l => new WordsLine(l.Words, l.Speaker, People.Count == 0 ? WordsKind.Sign : WordsKind.Speech))];
         // What a maker picked earlier in this run, else what Settings › Pictures chose (also when the picked one is gone).
-        var (kind, chosen) = MakerChoice.Pick(CheckpointPaths(), Catalog, _readyKinds, WithKinds, _choices.IsAnima);
+        var (kind, chosen) = MakerChoice.Pick(CheckpointPaths(), Catalog, _readyKinds, WithKinds, _choices.KindOf);
         if (kind is not null) _kind = kind;
         else if (chosen is not null) UseCheckpoint(_checkpoints.First(c => c.RelativePath == chosen));
 
@@ -543,17 +543,17 @@
         _checkpoint = file;
         _settings = Catalog.CheckpointFor(file.RelativePath, file.Verdict);
         var styles = Catalog.StyleLorasFor(file.RelativePath);
-        // M35: a style LoRA made for the other kind of checkpoint is left out (the engine fails the whole picture for one).
+        // M35: a style LoRA made for another kind of checkpoint is left out (the engine fails the whole picture for one).
         var (fitting, left) = LoraKinds.Fitting(Loras().Where(l => styles.Contains(ImageModelCatalog.Normalise(l.RelativePath), StringComparer.OrdinalIgnoreCase)),
             l => l.Verdict.Lora, file.Verdict);
         _styleLoras = fitting.Select(l => (ImageModelCatalog.Normalise(l.RelativePath), Catalog.LoraToDraw(l.RelativePath, l.Verdict.Lora))).ToList();
         _stylesLeftOut = left;
     }
 
-    /// <summary>How many of the checkpoint's style LoRAs were left out as made for the other kind of checkpoint.</summary>
+    /// <summary>How many of the checkpoint's style LoRAs were left out as made for another kind of checkpoint.</summary>
     private int _stylesLeftOut;
 
-    /// <summary>The people's Looks LoRAs that are installed but made for the other kind of checkpoint than the one chosen: left out of the picture.</summary>
+    /// <summary>The people's Looks LoRAs that are installed but made for another kind of checkpoint than the one chosen: left out of the picture.</summary>
     private IReadOnlyList<ImageFile> LooksLorasLeftOut() => _checkpoint is null || _kind is not null ? []
         : [.. People.Select(p => p.Looks.Lora is { } path ? Loras().FirstOrDefault(l => ImageModelCatalog.Normalise(l.RelativePath).Equals(path, StringComparison.OrdinalIgnoreCase)) : null)
             .OfType<ImageFile>().Where(l => !LoraKinds.Fits(l.Verdict.Lora, _checkpoint.Verdict)).DistinctBy(l => l.RelativePath)];
@@ -570,12 +570,12 @@
         if (PictureSettings.KindOf(value) is { } kind && _kinds.Contains(kind))
         {
             _kind = kind;
-            MakerChoice.HoldKind(kind, CheckpointPaths(), Catalog, _readyKinds, _choices.IsAnima);
+            MakerChoice.HoldKind(kind, CheckpointPaths(), Catalog, _readyKinds, _choices.KindOf);
         }
         else if (_checkpoints.FirstOrDefault(c => c.RelativePath == value) is { } file)
         {
             UseCheckpoint(file);
-            MakerChoice.Hold(file.RelativePath, CheckpointPaths(), Catalog, _readyKinds, WithKinds, _choices.IsAnima);
+            MakerChoice.Hold(file.RelativePath, CheckpointPaths(), Catalog, _readyKinds, WithKinds, _choices.KindOf);
         }
         _error = null;
     }
@@ -601,14 +601,14 @@
         }
         if (_kind is null)
         {
-            // M35: LoRAs made for the other kind of checkpoint are never sent, and the line says so.
+            // M35: LoRAs made for another kind of checkpoint are never sent, and the line says so.
             var looks = LooksLorasLeftOut();
             var leftOut = _stylesLeftOut + looks.Count;
             if (leftOut > 0)
                 line += " · " + LoraKinds.LeftOutLine(leftOut, leftOut == 1 && looks.Count == 1 ? ScreenNames.Value(Catalog.NameOf(looks[0].RelativePath)) : null, looks.FirstOrDefault()?.Verdict.Lora);
         }
-        var settings = MakerCheckpoint.Settings(CheckpointPaths(), Catalog, _readyKinds, WithKinds, _choices.IsAnima);
-        var differs = _kind is { } k ? settings.Kind != k : _checkpoint is { } c && MakerCheckpoint.DiffersFromSettings(c.RelativePath, CheckpointPaths(), Catalog, _readyKinds, WithKinds, _choices.IsAnima);
+        var settings = MakerCheckpoint.Settings(CheckpointPaths(), Catalog, _readyKinds, WithKinds, _choices.KindOf);
+        var differs = _kind is { } k ? settings.Kind != k : _checkpoint is { } c && MakerCheckpoint.DiffersFromSettings(c.RelativePath, CheckpointPaths(), Catalog, _readyKinds, WithKinds, _choices.KindOf);
         var settingsName = settings.Kind?.Name ?? (settings.Checkpoint is { } path ? Path.GetFileNameWithoutExtension(path) : null);
         if (differs && settingsName is not null)
             line += $" · Picked here until DOG.ai closes or is locked. **Settings › Pictures** keeps {ScreenNames.Value(settingsName)}.";
@@ -633,7 +633,7 @@
     private IReadOnlyList<PersonLooks> PeopleLooks() => People.Select(p =>
     {
         // A character LoRA counts only when its file is installed; otherwise it is left out with its trigger words.
-        // M35: and only one made for the kind of checkpoint chosen (the other kind fails the whole picture).
+        // M35: and only one made for the kind of checkpoint chosen (another kind's fails the whole picture).
         var lora = p.Looks.Lora is { } path && Loras().FirstOrDefault(l => ImageModelCatalog.Normalise(l.RelativePath).Equals(path, StringComparison.OrdinalIgnoreCase)) is { } file
                    && (_checkpoint is null || LoraKinds.Fits(file.Verdict.Lora, _checkpoint.Verdict))
             ? Catalog.LoraToDraw(file.RelativePath, file.Verdict.Lora)
@@ -959,7 +959,7 @@
     private void Show(ImageProgress p)
     {
         if (!_drawing) return; // a late report, after the picture finished or was cancelled
-        _status = PictureWords.Of(p, _drawingKind);
+        _status = PictureWords.Of(p, _drawingKind?.Kind ?? Coordinator.Model?.Kind);
         if (p.Preview is { } preview) _preview = "data:image/png;base64," + Convert.ToBase64String(preview);
         StateHasChanged();
     }

@@ -79,15 +79,10 @@ public static class AnimaWords
         : "Both files in the anima folder aren’t the right files.";
 
     /// <summary>
-    /// Under an Anima checkpoint that cannot draw yet: what is missing (<see cref="AnimaFiles.Missing"/>) and what that
-    /// means. After it on the page comes a link to where the files are downloaded, unless a download already brings them
-    /// (<see cref="WaitingCanGet"/>).
+    /// After what is missing (<c>CheckpointChoices.MissingFor</c>) under a checkpoint of any family that cannot draw yet:
+    /// what that means. On the page a link to where the files are downloaded follows, unless a download already brings them.
     /// </summary>
-    public static string? Waiting(AnimaLook? look) =>
-        look is null || AnimaFiles.Missing(look) is not { } missing ? null : missing + " This checkpoint can’t draw until they’re here.";
-
-    /// <summary>True when the waiting line should point to Get models › Pictures: nothing is on its way yet.</summary>
-    public static bool WaitingCanGet(AnimaLook? look) => look is { Ready: false } && look.State != "arriving";
+    public const string UntilHere = "This checkpoint can’t draw until they’re here.";
 
     /// <summary>What deleting the shared files means, for the dialog.</summary>
     public static string DeleteAbout(int checkpoints) =>
@@ -124,23 +119,7 @@ public static class AnimaWords
     public static readonly string DraftSame = $"At {PictureLevels.DraftFloor} steps or fewer, {ScreenNames.Name("Draft")} draws the same picture as {ScreenNames.Name("Standard")}.";
 
     /// <summary>The line under an Anima card's rating words.</summary>
-    /// <summary>
-    /// Under a person's Looks LoRA that was made for the other kind of checkpoint than the one Settings › Pictures draws
-    /// with (M35 step 4). A warning, always visible: the LoRA stays chosen (it is the saved card's), and every picture
-    /// drawn with the other kind of checkpoint leaves it out.
-    /// </summary>
-    public static string LooksLoraOther(LoraFacts? lora) => LoraKinds.IsAnima(lora)
-        ? "This LoRA was made for Anima checkpoints. A picture drawn with an SDXL checkpoint leaves it out."
-        : "This LoRA was made for SDXL checkpoints. A picture drawn with an Anima checkpoint leaves it out.";
-
-    /// <summary>
-    /// Under the Looks box's finder while it holds back LoRAs of the other kind (M35 step 4): which kind it lists, and
-    /// what decides that.
-    /// </summary>
-    public static string LooksLorasListed(bool anima) =>
-        $"This list has the LoRAs for {(anima ? "Anima" : "SDXL")} checkpoints, the kind chosen in **Settings › Pictures**.";
-
-    public const string RatingSource ="Anima’s own rating words, from its makers’ page.";
+    public const string RatingSource = "Anima’s own rating words, from its makers’ page.";
 
     /// <summary>What an Anima card says in place of the fields it has no use for.</summary>
     public const string CardShared = "Anima has its own text encoder and VAE, so there’s no VAE, clip skip or prediction to set.";

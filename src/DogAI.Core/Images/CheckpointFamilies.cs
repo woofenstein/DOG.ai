@@ -129,12 +129,15 @@ public static class CheckpointFamilies
     private const long Gb = 1L << 30;
 
     /// <summary>
-    /// False until M45 step 4 wires the screens: the files are recognised, but every list of checkpoints and LoRAs leaves
-    /// them out and Other files says why. Before turning it on: every place that asks "is it Anima?" (CheckpointChoices,
-    /// ImagesMemory's lists of LoRAs, MakerCheckpoint, the finders) must ask for the family, "beta" must be in
-    /// <see cref="SamplerNames.Schedulers"/>, and the memory lines must be measured.
+    /// False while the memory lines are guesses: the files are recognised, but every list of checkpoints and LoRAs leaves
+    /// them out, Other files says why, and nothing of the families is shown. The screens are wired since M45 step 4 (every
+    /// place asks which kind a checkpoint is, never "is it Anima?") and are all behind this one line. Before turning it on
+    /// the memory lines must be measured in the app (<see cref="CheckpointFamily.MemoryFor"/>, LeastRoomBytes).
     /// </summary>
     public static bool OnScreens => false;
+
+    /// <summary>The families the screens show: all of them, or none while <see cref="OnScreens"/> is false.</summary>
+    public static IReadOnlyList<CheckpointFamily> Shown => OnScreens ? All : [];
 
     /// <summary>
     /// Krea 2: the Qwen3-VL 4B text encoder and Qwen-Image's VAE (Comfy-Org's Krea 2 repository ships that same file). An

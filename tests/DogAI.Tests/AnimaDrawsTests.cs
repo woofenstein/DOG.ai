@@ -54,29 +54,29 @@ public class AnimaDrawsTests
         Assert.Equal(2, before.Loras.Count);
 
         // The Anima checkpoint starts with none in use, and gets its own.
-        var anima = memory.For("anima/turbo.safetensors", Turbo, PictureSize.Small, anima: true);
+        var anima = memory.For("anima/turbo.safetensors", Turbo, PictureSize.Small, kind: PictureModelKind.Anima);
         Assert.Empty(anima.Loras);
-        await memory.SaveAsync("anima/turbo.safetensors", Turbo, anima with { Loras = [new LoraUse("anima\\mara.safetensors", 0.9)] }, PictureSize.Small, anima: true);
-        Assert.Equal([new LoraUse("anima/mara.safetensors", 0.9)], memory.For("anima/turbo.safetensors", Turbo, PictureSize.Small, anima: true).Loras);
+        await memory.SaveAsync("anima/turbo.safetensors", Turbo, anima with { Loras = [new LoraUse("anima\\mara.safetensors", 0.9)] }, PictureSize.Small, kind: PictureModelKind.Anima);
+        Assert.Equal([new LoraUse("anima/mara.safetensors", 0.9)], memory.For("anima/turbo.safetensors", Turbo, PictureSize.Small, kind: PictureModelKind.Anima).Loras);
 
         // Back on the SDXL checkpoint: its two, in their order, at their strengths.
         Assert.Equal(before.Loras, memory.For("a.safetensors", Illustrious, PictureSize.Small).Loras);
         // Another Anima checkpoint shares the Anima list, as SDXL checkpoints share theirs.
-        Assert.Equal("anima/mara.safetensors", memory.For("anima/base.safetensors", CheckpointSettings.ForAnima(AnimaVariant.Base), PictureSize.Small, anima: true).Loras.Single().Path);
+        Assert.Equal("anima/mara.safetensors", memory.For("anima/base.safetensors", CheckpointSettings.ForAnima(AnimaVariant.Base), PictureSize.Small, kind: PictureModelKind.Anima).Loras.Single().Path);
 
         // After a restart.
         var reread = new ImagesMemory(documents);
         await reread.LoadAsync();
         Assert.Equal(before.Loras, reread.For("a.safetensors", Illustrious, PictureSize.Small).Loras);
-        Assert.Equal([new LoraUse("anima/mara.safetensors", 0.9)], reread.For("anima/turbo.safetensors", Turbo, PictureSize.Small, anima: true).Loras);
+        Assert.Equal([new LoraUse("anima/mara.safetensors", 0.9)], reread.For("anima/turbo.safetensors", Turbo, PictureSize.Small, kind: PictureModelKind.Anima).Loras);
 
         // Clear all on the SDXL checkpoint leaves Anima's, and the other way round.
         await reread.SaveAsync("a.safetensors", Illustrious, reread.For("a.safetensors", Illustrious, PictureSize.Small) with { Loras = [] }, PictureSize.Small);
         Assert.Empty(reread.For("a.safetensors", Illustrious, PictureSize.Small).Loras);
-        Assert.Single(reread.For("anima/turbo.safetensors", Turbo, PictureSize.Small, anima: true).Loras);
+        Assert.Single(reread.For("anima/turbo.safetensors", Turbo, PictureSize.Small, kind: PictureModelKind.Anima).Loras);
         await reread.SaveAsync("a.safetensors", Illustrious, reread.For("a.safetensors", Illustrious, PictureSize.Small) with { Loras = [new LoraUse("ink.safetensors", 0.5)] }, PictureSize.Small);
-        await reread.SaveAsync("anima/turbo.safetensors", Turbo, reread.For("anima/turbo.safetensors", Turbo, PictureSize.Small, anima: true) with { Loras = [] }, PictureSize.Small, anima: true);
-        Assert.Empty(reread.For("anima/turbo.safetensors", Turbo, PictureSize.Small, anima: true).Loras);
+        await reread.SaveAsync("anima/turbo.safetensors", Turbo, reread.For("anima/turbo.safetensors", Turbo, PictureSize.Small, kind: PictureModelKind.Anima) with { Loras = [] }, PictureSize.Small, kind: PictureModelKind.Anima);
+        Assert.Empty(reread.For("anima/turbo.safetensors", Turbo, PictureSize.Small, kind: PictureModelKind.Anima).Loras);
         Assert.Equal([new LoraUse("ink.safetensors", 0.5)], reread.For("a.safetensors", Illustrious, PictureSize.Small).Loras);
     }
 
@@ -86,10 +86,10 @@ public class AnimaDrawsTests
         var documents = new MemoryDocuments();
         var memory = new ImagesMemory(documents);
         await memory.SaveAsync("a.safetensors", Illustrious, memory.For("a.safetensors", Illustrious, PictureSize.Small) with { Loras = [new LoraUse("ink.safetensors", 0.7)], Count = 3 }, PictureSize.Small);
-        var anima = memory.For("anima/turbo.safetensors", Turbo, PictureSize.Small, anima: true);
+        var anima = memory.For("anima/turbo.safetensors", Turbo, PictureSize.Small, kind: PictureModelKind.Anima);
         // The count, the size and the hires fix are one setting for every checkpoint, as before.
         Assert.Equal(3, anima.Count);
-        await memory.SaveAsync("anima/turbo.safetensors", Turbo, anima.At(PictureShape.Wide, PictureSize.Normal) with { Loras = [new LoraUse("mara.safetensors", 1)], HiresOn = true }, PictureSize.Small, anima: true);
+        await memory.SaveAsync("anima/turbo.safetensors", Turbo, anima.At(PictureShape.Wide, PictureSize.Normal) with { Loras = [new LoraUse("mara.safetensors", 1)], HiresOn = true }, PictureSize.Small, kind: PictureModelKind.Anima);
         var sdxl = memory.For("a.safetensors", Illustrious, PictureSize.Small);
         Assert.True(sdxl.HiresOn);
         Assert.Equal((1216, 832), (sdxl.Width, sdxl.Height));
@@ -100,7 +100,7 @@ public class AnimaDrawsTests
         Assert.Empty(memory.ForKind(kind).Loras);
         await memory.SaveKindAsync(kind, memory.ForKind(kind) with { Count = 2 });
         Assert.Equal("ink.safetensors", memory.For("a.safetensors", Illustrious, PictureSize.Small).Loras.Single().Path);
-        Assert.Equal("mara.safetensors", memory.For("anima/turbo.safetensors", Turbo, PictureSize.Small, anima: true).Loras.Single().Path);
+        Assert.Equal("mara.safetensors", memory.For("anima/turbo.safetensors", Turbo, PictureSize.Small, kind: PictureModelKind.Anima).Loras.Single().Path);
     }
 
     [Fact]
@@ -112,13 +112,13 @@ public class AnimaDrawsTests
         var memory = new ImagesMemory(documents);
         await memory.LoadAsync();
         Assert.Equal("ink.safetensors", memory.For("a.safetensors", Illustrious, PictureSize.Small).Loras.Single().Path);
-        Assert.Empty(memory.For("anima/turbo.safetensors", Turbo, PictureSize.Small, anima: true).Loras);
+        Assert.Empty(memory.For("anima/turbo.safetensors", Turbo, PictureSize.Small, kind: PictureModelKind.Anima).Loras);
 
         // The new list is cleaned by the old list's rule: no full path, no path out of the folder, no wild strength, none twice.
         documents.Docs[ImagesMemory.Key] = """{"Loras":[{"Path":"ink.safetensors","Strength":0.7}],"AnimaLoras":[{"Path":"C:\\x\\evil.safetensors","Strength":1},{"Path":"..\\up.safetensors","Strength":1},{"Path":"mara.safetensors","Strength":99},{"Path":"anima\\mara.safetensors","Strength":0.9},{"Path":"anima/mara.safetensors","Strength":0.4},null]}""";
         var cleaned = new ImagesMemory(documents);
         await cleaned.LoadAsync();
-        Assert.Equal([new LoraUse("anima/mara.safetensors", 0.9)], cleaned.For("anima/turbo.safetensors", Turbo, PictureSize.Small, anima: true).Loras);
+        Assert.Equal([new LoraUse("anima/mara.safetensors", 0.9)], cleaned.For("anima/turbo.safetensors", Turbo, PictureSize.Small, kind: PictureModelKind.Anima).Loras);
         Assert.Equal("ink.safetensors", cleaned.For("a.safetensors", Illustrious, PictureSize.Small).Loras.Single().Path);
 
         // The document names both lists, and still no prompt and no seed.
@@ -133,18 +133,18 @@ public class AnimaDrawsTests
     {
         var images = Read("Pages", "ImagesMake.razor");
         // Every read and the one save say which kind of checkpoint is in use, by its file's header.
-        Assert.Equal(3, Regex.Matches(images, @"Memory\.For\([^;]*, IsAnima\);").Count);
+        Assert.Equal(3, Regex.Matches(images, @"Memory\.For\([^;]*, Drawn\);").Count);
         Assert.Equal(3, Regex.Matches(images, @"Memory\.For\(").Count);
-        Assert.Contains("await Memory.SaveAsync(_checkpoint.RelativePath, _card, next, Catalog.Preferences.Size, anima: IsAnima);", images);
+        Assert.Contains("await Memory.SaveAsync(_checkpoint.RelativePath, _card, next, Catalog.Preferences.Size, kind: Drawn);", images);
         Assert.Single(Regex.Matches(images, @"Memory\.SaveAsync\("));
-        Assert.Contains("private bool IsAnima => _kind is null && _checkpoint is { } c && LoraKinds.IsAnima(c.Verdict);", images);
+        Assert.Contains("private PictureModelKind Drawn => _kind is null && _checkpoint is { } c ? LoraKinds.KindOf(c.Verdict) : PictureModelKind.Sdxl;", images);
         // The net for a list written before the step stays: a LoRA of the other kind is shown as left out and never sent.
         Assert.Contains("images-lora-other", images);
         Assert.Contains("ImagesDraw.Fitting(controls, _checkpoint.Verdict", images);
         // LoRAs on this PC, none of this kind: a line, not a finder with nothing in it.
         Assert.Contains("id=\"images-loras-none-fit\"", images);
-        Assert.Equal("None of your LoRAs work with Anima checkpoints.", ImagesPanels.NoLorasFit(anima: true));
-        Assert.Equal("None of your LoRAs work with SDXL checkpoints.", ImagesPanels.NoLorasFit(anima: false));
+        Assert.Equal("None of your LoRAs work with Anima checkpoints.", ImagesPanels.NoLorasFit(PictureModelKind.Anima));
+        Assert.Equal("None of your LoRAs work with SDXL checkpoints.", ImagesPanels.NoLorasFit(PictureModelKind.Sdxl));
     }
 
     // ---- The Looks box ----
@@ -159,17 +159,17 @@ public class AnimaDrawsTests
         // "Not in the loras folder" is judged against every LoRA file, so one of the other kind is never called missing.
         Assert.Contains("_loraPaths = new HashSet<string>(_loraFiles.Select(f => f.Path)", looks);
         // A chosen LoRA of the other kind stays chosen (it is the saved card's) with a warning under it, never behind an ⓘ.
-        Assert.Contains("<Warn id=\"looks-lora-other\">@AnimaWords.LooksLoraOther(other.Facts)</Warn>", looks);
+        Assert.Contains("<Warn id=\"looks-lora-other\">@LoraKinds.LooksOther(other.Facts, _kind)</Warn>", looks);
         Assert.DoesNotContain("Lora = null", looks.Replace("OnRemove=\"() => Set(Value with { Lora = null, LoraStrength = null })\"", ""));
         // The list says which kind it holds while it holds some back.
         Assert.Contains("id=\"looks-lora-kind\"", looks);
 
         var animaLora = new LoraFacts([], [], ImageFamily.Anima, false);
         var sdxlLora = new LoraFacts([], [], ImageFamily.Illustrious, false);
-        Assert.Equal("This LoRA was made for Anima checkpoints. A picture drawn with an SDXL checkpoint leaves it out.", AnimaWords.LooksLoraOther(animaLora));
-        Assert.Equal("This LoRA was made for SDXL checkpoints. A picture drawn with an Anima checkpoint leaves it out.", AnimaWords.LooksLoraOther(sdxlLora));
-        Assert.Equal("This list has the LoRAs for SDXL checkpoints, the kind chosen in Settings › Pictures.", ScreenNames.Plain(AnimaWords.LooksLorasListed(anima: false)));
-        Assert.Equal("This list has the LoRAs for Anima checkpoints, the kind chosen in Settings › Pictures.", ScreenNames.Plain(AnimaWords.LooksLorasListed(anima: true)));
+        Assert.Equal("This LoRA was made for Anima checkpoints. A picture drawn with an SDXL checkpoint leaves it out.", LoraKinds.LooksOther(animaLora, PictureModelKind.Sdxl));
+        Assert.Equal("This LoRA was made for SDXL checkpoints. A picture drawn with an Anima checkpoint leaves it out.", LoraKinds.LooksOther(sdxlLora, PictureModelKind.Anima));
+        Assert.Equal("This list has the LoRAs for SDXL checkpoints, the kind chosen in Settings › Pictures.", ScreenNames.Plain(LoraKinds.LooksListed(PictureModelKind.Sdxl)));
+        Assert.Equal("This list has the LoRAs for Anima checkpoints, the kind chosen in Settings › Pictures.", ScreenNames.Plain(LoraKinds.LooksListed(PictureModelKind.Anima)));
     }
 
     // ---- The picture maker ----
