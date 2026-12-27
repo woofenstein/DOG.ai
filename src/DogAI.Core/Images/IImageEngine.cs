@@ -55,6 +55,18 @@ public interface IImageEngine
         DrawAsync(request, progress, ct);
 
     /// <summary>
+    /// Changes a picture as <paramref name="request"/> says (M45 step 5) with the loaded model, which must be the way's own
+    /// (<see cref="EditWay.ModelFor"/>). The one method that is ever given a picture to draw from.
+    /// </summary>
+    /// <exception cref="ImageEngineException">Another model is loaded, a file is missing, or the engine refused.</exception>
+    Task<ImageResult> EditAsync(EditRequest request, IProgress<ImageProgress>? progress = null, CancellationToken ct = default) =>
+        throw new ImageEngineException("This picture engine can’t change pictures.");
+
+    /// <summary>The same with the engine told how much of the card it may use, in GiB.</summary>
+    Task<ImageResult> EditPlannedAsync(EditRequest request, double? cardPlanGiB, IProgress<ImageProgress>? progress = null, CancellationToken ct = default) =>
+        EditAsync(request, progress, ct);
+
+    /// <summary>
     /// Enlarges a picture with an upscaler file. It needs the engine running (so a checkpoint chosen) but draws nothing.
     /// Cancelling <paramref name="ct"/> stops waiting; the engine finishes the enlargement by itself within seconds.
     /// </summary>

@@ -103,14 +103,15 @@ public static class SoundScript
     };
 
     /// <summary>A path as a string of the script (JSON's escapes). One that could end the string early, or the line, is refused.</summary>
-    internal static string Literal(string path)
-    {
-        if (path.Any(char.IsControl) || path.Contains('"')) throw new VideoEngineException("The name of a model’s or a LoRA’s file holds a character DOG.ai can’t pass on to the video engine. Rename the file, then try again.");
-        return "\"" + path.Replace("\\", "\\\\") + "\"";
-    }
+    internal static string Literal(string path) => PathLiteral(path)
+        ?? throw new VideoEngineException("The name of a model’s or a LoRA’s file holds a character DOG.ai can’t pass on to the video engine. Rename the file, then try again.");
+
+    /// <summary>The same for any script of DOG.ai's (<see cref="Images.EditScript"/>): null for a path that is refused.</summary>
+    internal static string? PathLiteral(string path) =>
+        path.Any(char.IsControl) || path.Contains('"') ? null : "\"" + path.Replace("\\", "\\\\") + "\"";
 
     /// <summary>A strength as the engine's own script writes it: the single-precision number, with a point.</summary>
-    private static string Strength(double strength)
+    internal static string Strength(double strength)
     {
         var said = ((double)(float)strength).ToString("R", CultureInfo.InvariantCulture);
         return said.Contains('.') || said.Contains('E') ? said : said + ".0";

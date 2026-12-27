@@ -160,9 +160,14 @@ public sealed class SdApi(HttpClient http, int port)
     };
 
     /// <summary>Starts a picture and returns its job id.</summary>
-    public async Task<string> StartAsync(JsonObject body, CancellationToken ct = default)
+    public Task<string> StartAsync(JsonObject body, CancellationToken ct = default) => StartPictureAsync(PictureRoute, body, ct);
+
+    /// <summary>The route every picture is asked for at; a Krea 2 edit is asked for at <see cref="ScriptRoute"/>.</summary>
+    internal const string PictureRoute = "img_gen";
+
+    private async Task<string> StartPictureAsync(string route, JsonObject body, CancellationToken ct)
     {
-        using var response = await http.PostAsync(_base + "img_gen", JsonContent.Create(body), ct).ConfigureAwait(false);
+        using var response = await http.PostAsync(_base + route, JsonContent.Create(body), ct).ConfigureAwait(false);
         var node = await ReadJsonAsync(response, ct).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
             throw new ImageEngineException(Refusal(response.StatusCode, node));
@@ -191,12 +196,75 @@ public sealed class SdApi(HttpClient http, int port)
     /// returns the pictures. Cancelling <paramref name="ct"/> cancels the job in the engine and waits until it has stopped,
     /// so the next picture does not queue behind it.
     /// </summary>
-    public async Task<ImageResult> DrawAsync(ImageRequest request, long seed, IProgress<ImageProgress>? progress, CancellationToken ct)
+    public async Task<ImageResult> DrawAsync(ImageRequest request, long seed, IProgress<ImageProgress>? progress, CancellationToken ct) =>
+        await FollowAsync(await StartAsync(Body(request, seed), ct).ConfigureAwait(false), request.Hires is not null, request.Format, seed, progress, ct).ConfigureAwait(false);
+
+    /// <summary>
+    /// The request body for a picture changed by the engine's plain request (M45 step 5: Qwen-Image-Edit, FLUX.2 klein):
+    /// the body a picture has, and the picture(s) to change last, as base64 of the very bytes kept; never an address or a
+    /// path. This and <see cref="EditScript"/> are the only requests that hold a picture to draw from.
+    /// </summary>
+    public static JsonObject EditBody(EditRequest request, long seed)
     {
-        var id = await StartAsync(Body(request, seed), ct).ConfigureAwait(false);
+        var way = EditWays.Of(request.Way) ?? throw new ImageEngineException(string.Join(" ", request.Problems()));
+        var body = Body(way.AsDrawn(request), seed);
+        body["ref_images"] = new JsonArray([.. request.Sources.Select(s => (JsonNode)Convert.ToBase64String(s))]);
+        return body;
+    }
+
+    /// <summary>Changes a picture from start to finish, as <see cref="DrawAsync"/> draws one: by the plain request, or for Krea 2 by DOG.ai's script.</summary>
+    public async Task<ImageResult> EditAsync(ImageModel model, EditRequest request, long seed, IProgress<ImageProgress>? progress, CancellationToken ct)
+    {
+        var script = EditWays.Of(request.Way)?.ByScript == true;
+        string id;
+        try
+        {
+            id = await StartPictureAsync(script ? ScriptRoute : PictureRoute, script ? EditScript.Body(model, request, seed) : EditBody(request, seed), ct).ConfigureAwait(false);
+        }
+        // What the engine says of a script can name a file by its full path.
+        catch (ImageEngineException e) when (script) { throw new ImageEngineException(EditError(e.Message)!); }
+        var stages = new EditStages();
+        return await FollowAsync(id, hires: false, request.Format, seed, progress is null ? null : new Passing(p => progress.Report(stages.Told(p))), ct, EditError).ConfigureAwait(false);
+    }
+
+    private sealed class Passing(Action<ImageProgress> to) : IProgress<ImageProgress>
+    {
+        public void Report(ImageProgress value) => to(value);
+    }
+
+    /// <summary>
+    /// The engine's stages of an edit as DOG.ai's screens know them. It also says "executing", "waiting", "loading" (files
+    /// read before a part runs, and again while the model draws) and "tiling"; shown as they are, the screen would say
+    /// "Finishing the picture…" before a step is drawn. What comes before the first step is reading, what comes after the
+    /// last is finishing, and between two steps the drawing goes on.
+    /// </summary>
+    internal sealed class EditStages
+    {
+        private ImageProgress? _drawn;
+
+        public ImageProgress Told(ImageProgress now)
+        {
+            if (now.Stage == "sampling")
+            {
+                _drawn = now with { Preview = null };
+                return now;
+            }
+            return _drawn is not { } drawn ? new ImageProgress("preparing", null, null)
+                : drawn.Step < drawn.TotalSteps - 1 ? drawn
+                : new ImageProgress("decoding", null, null);
+        }
+    }
+
+    /// <summary>An edit's reason as it may be shown: never with a file's path.</summary>
+    public static string? EditError(string? error) => JobError(error) is { } said ? FullPath.Replace(said, "(a file)") : null;
+
+    /// <summary>Follows a job of the picture engine until its picture is here.</summary>
+    /// <param name="said">What may be shown of the engine's own reason for a failure; null shows it as it is.</param>
+    private async Task<ImageResult> FollowAsync(string id, bool hires, ImageFormat format, long seed, IProgress<ImageProgress>? progress, CancellationToken ct, Func<string?, string?>? said = null)
+    {
         ImageProgress? lastReported = null;
         (int? Step, int Pass)? lastPreview = null;
-        var passes = new HiresPasses(request.Hires is not null);
+        var passes = new HiresPasses(hires);
         try
         {
             while (true)
@@ -217,9 +285,9 @@ public sealed class SdApi(HttpClient http, int port)
                 {
                     case "completed":
                         if (job.Images.Count == 0) throw new ImageEngineException("The picture engine finished but sent no picture.");
-                        return new ImageResult(job.Images, request.Format, seed);
+                        return new ImageResult(job.Images, format, seed);
                     case "failed":
-                        throw new ImageEngineException("The picture couldn’t be drawn." + (job.Error is { Length: > 0 } e ? " The engine said: " + e : ""));
+                        throw new ImageEngineException("The picture couldn’t be drawn." + ((said is null ? job.Error : said(job.Error)) is { Length: > 0 } e ? " The engine said: " + e : ""));
                     case "cancelled":
                         ct.ThrowIfCancellationRequested();
                         throw new ImageEngineException("The picture engine canceled the picture.");
@@ -949,8 +1017,10 @@ public sealed class SdApi(HttpClient http, int port)
             previewPass = Int(v["pass"]) ?? 1;
         }
 
-        var images = (node["result"]?["images"] as JsonArray ?? [])
+        // A script's result (M45: a Krea 2 edit) is a list of files by the names the script gave them.
+        var images = (node["result"]?["images"] as JsonArray ?? node["result"]?["media"] as JsonArray ?? [])
             .OfType<JsonObject>()
+            .Where(i => Text(i["name"]) is null or EditScript.PictureName)
             .OrderBy(i => Int(i["index"]) ?? 0)
             .Select(i => Text(i["b64_json"]))
             .OfType<string>()

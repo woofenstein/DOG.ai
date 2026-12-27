@@ -179,6 +179,16 @@ internal sealed class FakeImageEngine : IImageEngine
         return DrawAsync(request, progress, ct);
     }
 
+    /// <summary>The edits asked for (M45 step 5), in order.</summary>
+    public List<EditRequest> Edits { get; } = [];
+
+    public async Task<ImageResult> EditPlannedAsync(EditRequest request, double? cardPlanGiB, IProgress<ImageProgress>? progress = null, CancellationToken ct = default)
+    {
+        Plans.Add(cardPlanGiB);
+        Edits.Add(request);
+        return await DrawAsync(EditWays.Of(request.Way)!.AsDrawn(request), progress, ct);
+    }
+
     public async Task<ImageResult> DrawAsync(ImageRequest request, IProgress<ImageProgress>? progress = null, CancellationToken ct = default)
     {
         if (Model is null) throw new ImageEngineException("No picture model is loaded.");

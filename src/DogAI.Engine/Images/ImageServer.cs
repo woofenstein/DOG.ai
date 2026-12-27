@@ -166,10 +166,41 @@ public sealed class ImageServer : IImageEngine, IDisposable
     /// <summary>The plan the running program was started with (null: the kind's reserve alone, or SDXL). For tests and the log.</summary>
     public double? RunningPlan => _runningPlan;
 
-    private async Task<ImageResult> DrawCoreAsync(ImageRequest request, bool planned, double? plan, IProgress<ImageProgress>? progress, CancellationToken ct)
+    private Task<ImageResult> DrawCoreAsync(ImageRequest request, bool planned, double? plan, IProgress<ImageProgress>? progress, CancellationToken ct)
     {
         if (request.Problems() is { Count: > 0 } problems) throw new ImageEngineException(string.Join(" ", problems));
+        return RunAsync(model =>
+            {
+                if (PictureKinds.Of(model.Kind)?.Problems(request) is { Count: > 0 } refused) return string.Join(" ", refused);
+                if (CheckpointFamilies.Of(model.Kind)?.Problems(request) is { Count: > 0 } cannot) return string.Join(" ", cannot);
+                return LoraProblem(model.LoraFolder, request.Loras) ?? LoraKindProblem(model, request.Loras);
+            },
+            () => _filter.Sending(request), request.Seed, (api, _, seed, token) => api.DrawAsync(request, seed, progress, token), planned, plan, ct);
+    }
 
+    /// <summary>Changes a picture (M45 step 5) with the reserve alone told, as <see cref="DrawAsync"/> draws. DOG.ai itself always tells a plan (<see cref="EditPlannedAsync"/>).</summary>
+    public Task<ImageResult> EditAsync(EditRequest request, IProgress<ImageProgress>? progress = null, CancellationToken ct = default) =>
+        EditCoreAsync(request, planned: false, plan: null, progress, ct);
+
+    /// <summary>Changes a picture with the engine told how much of the card it may use.</summary>
+    public Task<ImageResult> EditPlannedAsync(EditRequest request, double? cardPlanGiB, IProgress<ImageProgress>? progress = null, CancellationToken ct = default) =>
+        EditCoreAsync(request, planned: true, plan: cardPlanGiB, progress, ct);
+
+    private Task<ImageResult> EditCoreAsync(EditRequest request, bool planned, double? plan, IProgress<ImageProgress>? progress, CancellationToken ct)
+    {
+        if (request.Problems() is { Count: > 0 } problems) throw new ImageEngineException(string.Join(" ", problems));
+        var loras = request.Lora is { } own ? new[] { own } : null;
+        return RunAsync(model =>
+                model.Kind != request.Way || (model.VisionPath is null && request.Way != PictureModelKind.Flux2Klein4B) ? "The model for changing this picture isn’t loaded. Try again."
+                : EditWays.Of(request.Way)!.EngineProblem(_locator.Find() is { } exe ? SdServerLocator.TagBeside(exe) : null)
+                    ?? (loras is null ? null : LoraProblem(model.LoraFolder, loras) ?? LoraKindProblem(model, loras)),
+            () => _filter.Sending(request.Instruction), request.Seed, (api, model, seed, token) => api.EditAsync(model, request, seed, progress, token), planned, plan, ct);
+    }
+
+    /// <summary>One picture from the turn to the result: checks, the program started for the model, the words told to the log's filter, then the request.</summary>
+    private async Task<ImageResult> RunAsync(Func<ImageModel, string?> refusal, Action sending, long wanted, Func<SdApi, ImageModel, long, CancellationToken, Task<ImageResult>> ask,
+        bool planned, double? plan, CancellationToken ct)
+    {
         await _drawing.WaitAsync(ct).ConfigureAwait(false);
         Interlocked.Increment(ref _busy);
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -178,14 +209,12 @@ public sealed class ImageServer : IImageEngine, IDisposable
         try
         {
             SdApi api;
+            ImageModel model;
             await _gate.WaitAsync(cancel.Token).ConfigureAwait(false);
             try
             {
-                var model = Model ?? throw new ImageEngineException("No picture model is loaded. Choose a checkpoint first.");
-                if (PictureKinds.Of(model.Kind)?.Problems(request) is { Count: > 0 } refused) throw new ImageEngineException(string.Join(" ", refused));
-                if (CheckpointFamilies.Of(model.Kind)?.Problems(request) is { Count: > 0 } cannot) throw new ImageEngineException(string.Join(" ", cannot));
-                if (LoraProblem(model.LoraFolder, request.Loras) is { } lora) throw new ImageEngineException(lora);
-                if (LoraKindProblem(model, request.Loras) is { } otherKind) throw new ImageEngineException(otherKind);
+                model = Model ?? throw new ImageEngineException("No picture model is loaded. Choose a checkpoint first.");
+                if (refusal(model) is { } refused) throw new ImageEngineException(refused);
                 api = await EnsureStartedLockedAsync(model, cancel.Token, planned, plan).ConfigureAwait(false);
             }
             finally
@@ -193,12 +222,12 @@ public sealed class ImageServer : IImageEngine, IDisposable
                 _gate.Release();
             }
 
-            var seed = request.Seed >= 0 ? request.Seed : Random.Shared.NextInt64(0, uint.MaxValue);
+            var seed = wanted >= 0 ? wanted : Random.Shared.NextInt64(0, uint.MaxValue);
             // Before the request leaves: from here on no line that shares a word with its prompts reaches the log.
-            _filter.Sending(request);
+            sending();
             try
             {
-                return await api.DrawAsync(request, seed, progress, cancel.Token).ConfigureAwait(false);
+                return await ask(api, model, seed, cancel.Token).ConfigureAwait(false);
             }
             catch (HttpRequestException)
             {
@@ -286,6 +315,8 @@ public sealed class ImageServer : IImageEngine, IDisposable
                 if (!file.Extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase))
                     throw new ImageEngineException($"Only a {string.Join(" or ", file.Extensions)} file can be used as {family.Name}’s {CheckpointFamily.RoleName(file.Role)}.");
             }
+            if (model.VisionPath is { } sees && !File.Exists(sees))
+                throw new ImageEngineException($"Changing a picture with {family.Name} requires one more file, the vision part ({Path.GetFileName(sees)}), and it isn’t on this PC yet.");
             if (model.LoraFolder is { } familyLoras && !Directory.Exists(familyLoras))
                 throw new ImageEngineException($"The LoRA folder wasn’t found: {familyLoras}");
             return;
@@ -322,9 +353,11 @@ public sealed class ImageServer : IImageEngine, IDisposable
                      (PictureFileRole.Model, (string?)model.CheckpointPath),
                      (PictureFileRole.TextEncoder, model.TextEncoderPath),
                      (PictureFileRole.Vae, model.VaePath),
+                     (PictureFileRole.Vision, model.VisionPath),
+                     (PictureFileRole.SpeedLora, model.LoraFolder is { } own ? Path.Combine(own, kind.Files.FirstOrDefault(f => f.Role == PictureFileRole.SpeedLora)?.FileName ?? "") : null),
                  })
         {
-            var file = kind.File(role);
+            if (kind.Files.FirstOrDefault(f => f.Role == role) is not { } file) continue;
             if (path is null || !File.Exists(path))
                 throw new ImageEngineException($"{kind.Name} is missing a file: {path ?? file.FileName}");
             if (!file.Extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase))
@@ -441,6 +474,8 @@ public sealed class ImageServer : IImageEngine, IDisposable
         };
         foreach (var file in family.Shared)
             args.AddRange([file.Switch, CheckpointFamily.PathOf(model, file.Role) ?? throw new ImageEngineException(family.MissingFile(file))]);
+        // Started to change a picture (M45 step 5): the text encoder's eyes, and no route that shows files, as for the other script DOG.ai sends (M40).
+        if (model.VisionPath is { } vision) args.AddRange(["--llm_vision", vision, "--no-media-view"]);
         if (model.LoraFolder is { } loras) args.AddRange(["--lora-model-dir", loras]);
         args.AddRange(CheckpointFamilies.Switches);
         if (model.UpscalerFolder is { } upscalers) args.AddRange(["--hires-upscalers-dir", upscalers]);
@@ -464,18 +499,21 @@ public sealed class ImageServer : IImageEngine, IDisposable
             "--listen-ip", "127.0.0.1", "--listen-port", port.ToString(System.Globalization.CultureInfo.InvariantCulture),
             "--serve-html-path", blankPage, "--completed-ttl-seconds", "60", "--disable-image-metadata",
         };
-        foreach (var file in kind.Files)
+        foreach (var file in kind.Files.Where(f => f.Role != PictureFileRole.SpeedLora))
         {
             var path = file.Role switch
             {
                 PictureFileRole.Model => model.CheckpointPath,
                 PictureFileRole.TextEncoder => model.TextEncoderPath,
+                PictureFileRole.Vision => model.VisionPath,
                 _ => model.VaePath,
             } ?? throw new ImageEngineException($"{kind.Name} is missing a file: {file.FileName}");
             args.AddRange([file.Switch, path]);
         }
         if (kind.Takes.Enlarge && model.UpscalerFolder is { } upscalers) args.AddRange(["--hires-upscalers-dir", upscalers]);
         args.AddRange(kind.Switches);
+        // Only for a kind with a LoRA of its own (M45: Qwen-Image-Edit), whatever the model says; applied while drawing, as the trial had it.
+        if (kind.Files.Any(f => f.Role == PictureFileRole.SpeedLora) && model.LoraFolder is { } loras) args.AddRange(["--lora-model-dir", loras, "--lora-apply-mode", "forward"]);
         if (kind.Memory.PlanSwitch is { } planSwitch) args.AddRange([planSwitch, kind.Memory.PlanText(plan)]);
         return args;
     }

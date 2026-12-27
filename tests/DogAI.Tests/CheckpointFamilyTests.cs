@@ -162,7 +162,7 @@ public sealed class CheckpointFamilyTests : IDisposable
         Assert.Equal([ImageFamily.Sdxl, ImageFamily.Illustrious, ImageFamily.NoobAI, ImageFamily.Pony], FamilyNames.Offered(ImageFamily.Pony));
         // Saved by name: new values go last.
         Assert.Equal([ImageFamily.Anima, ImageFamily.Krea2, ImageFamily.Moss], Enum.GetValues<ImageFamily>()[^3..]);
-        Assert.Equal([PictureModelKind.Anima, PictureModelKind.Krea2, PictureModelKind.Moss], Enum.GetValues<PictureModelKind>()[^3..]);
+        Assert.Equal([PictureModelKind.Anima, PictureModelKind.Krea2, PictureModelKind.Moss, PictureModelKind.QwenImageEdit], Enum.GetValues<PictureModelKind>()[^4..]);
         Assert.All(CheckpointFamilies.All, f => Assert.Null(PictureKinds.Of(f.Kind)));
     }
 

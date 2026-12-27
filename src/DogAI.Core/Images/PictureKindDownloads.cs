@@ -48,6 +48,8 @@ public static class PictureKindDownloads
         PictureFileRole.Model => "Diffusion model",
         PictureFileRole.TextEncoder => "Text encoder",
         PictureFileRole.Tokenizer => "Tokenizer",
+        PictureFileRole.Vision => "Vision part",
+        PictureFileRole.SpeedLora => "Speed LoRA",
         _ => "VAE",
     };
 
@@ -56,6 +58,8 @@ public static class PictureKindDownloads
     {
         PictureFileRole.Model => "Draws the picture.",
         PictureFileRole.TextEncoder => "Reads the prompt.",
+        PictureFileRole.Vision => "Lets the text encoder see the picture.",
+        PictureFileRole.SpeedLora => "Lets it draw in four steps.",
         _ => "Turns the drawing into a picture.",
     };
 

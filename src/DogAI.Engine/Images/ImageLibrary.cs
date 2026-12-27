@@ -137,7 +137,7 @@ public static class ImageLibrary
             return "That file isn’t in the image models folder.";
         }
         if (!path.StartsWith(folder, StringComparison.OrdinalIgnoreCase)) return "That file isn’t in the image models folder.";
-        if (PictureKinds.All.Any(k => path.StartsWith(Path.Combine(folder, k.Folder) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)))
+        if (PictureKinds.Known.Any(k => path.StartsWith(Path.Combine(folder, k.Folder) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)))
             return "That file belongs to a picture model that writes words. Delete that model whole.";
         if (!ImageFileRecognizer.IsModelFile(path)) return "That isn’t a model file.";
         try

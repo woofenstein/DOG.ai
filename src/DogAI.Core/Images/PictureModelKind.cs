@@ -42,6 +42,12 @@ public enum PictureModelKind
 
     /// <summary>A Moss checkpoint (M45), the same way with <see cref="CheckpointFamilies.Moss"/>.</summary>
     Moss,
+
+    /// <summary>
+    /// Qwen-Image-Edit-2511 (M45 step 5): it only changes pictures. Its entry is <see cref="PictureKinds.QwenImageEdit"/>,
+    /// which is not in <see cref="PictureKinds.All"/>, so nothing that draws from a prompt offers it.
+    /// </summary>
+    QwenImageEdit,
 }
 
 /// <summary>What one of a kind's files is for.</summary>
@@ -58,6 +64,12 @@ public enum PictureFileRole
 
     /// <summary>The word list of the text encoder, for one whose list the engine does not hold itself (M45: Moss).</summary>
     Tokenizer,
+
+    /// <summary>The part that lets the text encoder see the picture that is changed (M45: editing).</summary>
+    Vision,
+
+    /// <summary>A LoRA that is part of the model: it makes Qwen-Image-Edit draw in four steps (M45).</summary>
+    SpeedLora,
 }
 
 /// <summary>How a kind wants its prompt: SDXL's tag lists, or plain sentences with the words to show in quotes.</summary>
@@ -79,7 +91,10 @@ public enum PicturePromptStyle
 /// <param name="GgufTensor">
 /// A GGUF tensor that must be there with <paramref name="GgufShape"/> (its dimensions as the file lists them). For a
 /// GGUF that names no architecture: leejet's Z-Image, Qwen Image 2.1 and FLUX.2 klein files have no metadata at all.
+/// Beside an architecture it must be there as well (M45: only this tells Qwen-Image-Edit-2511 from Qwen-Image-2512).
 /// </param>
+/// <param name="NoGgufTensor">A GGUF tensor that must not be there: the file is then another model's.</param>
+/// <param name="ProjectionDim">For a vision part: its output width, which is its text encoder's own.</param>
 public sealed record PictureFileSign(
     string? Architecture = null,
     int? EmbeddingLength = null,
@@ -88,7 +103,9 @@ public sealed record PictureFileSign(
     IReadOnlyList<string>? Prefixes = null,
     bool PinnedOnly = false,
     string? GgufTensor = null,
-    long[]? GgufShape = null);
+    long[]? GgufShape = null,
+    string? NoGgufTensor = null,
+    int? ProjectionDim = null);
 
 /// <summary>One file of a kind: where it comes from (pinned), how it is told by its header, and the switch that hands it to the engine.</summary>
 /// <param name="FileName">The name it is downloaded as, at the top of the kind's folder.</param>
@@ -150,6 +167,7 @@ public sealed record PictureKindTakes(bool Loras, bool Hires, bool ClipSkip, boo
 /// (<see cref="CardMemory.FreeHostBytes"/>), as a video model kind's are; false: against free RAM alone. M45.
 /// </param>
 /// <param name="AlwaysTold">The engine gets a plan in numbers with the whole card free too, never the reserve alone (M45).</param>
+/// <param name="MostPlanBytes">The largest plan told, however much is free; 0 for no such limit (M45: editing).</param>
 public sealed record PictureKindMemory(
     bool FillsCard,
     string? PlanSwitch,
@@ -159,7 +177,8 @@ public sealed record PictureKindMemory(
     long LeastFreeRamBytes,
     long PlanRamBytes,
     bool CountsCommit = false,
-    bool AlwaysTold = false)
+    bool AlwaysTold = false,
+    long MostPlanBytes = 0)
 {
     private const double GiB = 1L << 30;
 
@@ -170,7 +189,8 @@ public sealed record PictureKindMemory(
     /// seed draws the same picture at every plan (M33 step 2: plans of 12 to 19.5 GiB beside another program).
     /// </summary>
     public double? PlanFor(long roomBytes) =>
-        PlanSwitch is null || (!AlwaysTold && roomBytes >= WholeCardFreeBytes) ? null : Math.Floor((roomBytes - ReserveBytes) / GiB * 10) / 10;
+        PlanSwitch is null || (!AlwaysTold && roomBytes >= WholeCardFreeBytes) ? null
+        : Math.Floor((MostPlanBytes > 0 ? Math.Min(roomBytes - ReserveBytes, MostPlanBytes) : roomBytes - ReserveBytes) / GiB * 10) / 10;
 
     /// <summary>True when <paramref name="roomBytes"/> free is enough to draw at all: the whole card, or a plan of at least <see cref="LeastPlanBytes"/>.</summary>
     /// <remarks>Without a plan switch there is no smaller way to draw: the whole card or nothing.</remarks>
@@ -208,6 +228,7 @@ public sealed record PictureKindMemory(
 /// <param name="Counts">What M33's trial counted for it, in words; null for a kind the trial did not count.</param>
 /// <param name="LicenceWarning">A licence that limits what the owner may do with the pictures, said beside the button (never behind an ⓘ).</param>
 /// <param name="Tried">What its short run on this PC found (M33 step 3), in words.</param>
+/// <param name="OnlyEdits">It changes pictures and never draws one from a prompt (M45): it is in no list of <see cref="PictureKinds.All"/>, and a picture asked of it is refused.</param>
 public sealed record PictureKind(
     PictureModelKind Kind,
     string Id,
@@ -224,7 +245,8 @@ public sealed record PictureKind(
     bool Optional = false,
     string? Counts = null,
     string? LicenceWarning = null,
-    string? Tried = null)
+    string? Tried = null,
+    bool OnlyEdits = false)
 {
     /// <summary>The file of a role.</summary>
     public PictureKindFile File(PictureFileRole role) => Files.First(f => f.Role == role);
@@ -255,6 +277,7 @@ public sealed record PictureKind(
     /// </summary>
     public IReadOnlyList<string> Problems(ImageRequest request)
     {
+        if (OnlyEdits) return [$"{Name} only changes pictures. It doesn’t draw one from a prompt."];
         var problems = new List<string>();
         if (!Takes.Loras && request.Loras is { Count: > 0 }) problems.Add($"{Name} doesn’t take LoRAs. Remove them first.");
         if (!Takes.Hires && request.Hires is not null) problems.Add($"{Name} doesn’t take the hires fix.");
@@ -287,7 +310,7 @@ public static class PictureKinds
             new(PictureFileRole.Model, "qwen-image-2512-Q6_K.gguf", 17_948_936_736,
                 "05f541bf5c61590fe59cc0e9d9dfa7f75fa8042ab1ff47f22323f782e056d3d9",
                 "unsloth/Qwen-Image-2512-GGUF", "qwen-image-2512-Q6_K.gguf", "Apache 2.0",
-                "--diffusion-model", [".gguf"], new PictureFileSign(Architecture: "qwen_image")),
+                "--diffusion-model", [".gguf"], new PictureFileSign(Architecture: "qwen_image", NoGgufTensor: EditMark)),
             new(PictureFileRole.TextEncoder, "Qwen2.5-VL-7B-Instruct.Q8_0.gguf", 8_098_524_160,
                 "577bfb3e41f93f00414e594c56a38bbe91207b3b636ab7faf343e34a20aa73ca",
                 "mradermacher/Qwen2.5-VL-7B-Instruct-GGUF", "Qwen2.5-VL-7B-Instruct.Q8_0.gguf", "Apache 2.0",
@@ -464,8 +487,52 @@ public static class PictureKinds
         "--vae", [".safetensors"],
         new PictureFileSign(Tensor: "decoder.conv_in.weight", Shape: [512, 32, 3, 3], Prefixes: ["bn", "decoder", "encoder"], PinnedOnly: true));
 
-    /// <summary>Every kind besides SDXL, in the order they were added. The default first, then the optional downloads.</summary>
+    /// <summary>The one tensor Qwen-Image-Edit-2511 has and Qwen-Image-2512 has not. Their headers and every other name are the same.</summary>
+    private const string EditMark = "__index_timestep_zero__";
+
+    /// <summary>
+    /// Qwen-Image-Edit-2511 at Q6_K with its four-step LoRA (M45 step 5): the files and settings of the editing trial. It only
+    /// changes pictures, so it is not in <see cref="All"/>: no list, default or "Pick automatically" can offer it, and
+    /// only <see cref="EditWays"/> uses it. The text encoder and the VAE are Qwen-Image-2512's files.
+    /// </summary>
+    public static PictureKind QwenImageEdit { get; } = new(
+        PictureModelKind.QwenImageEdit,
+        "qwen-image-edit",
+        "Qwen-Image-Edit-2511",
+        "qwen-image-edit",
+        [
+            new(PictureFileRole.Model, "qwen-image-edit-2511-Q6_K.gguf", 17_947_757_152,
+                "5107c54a85d8e3ac76615612dee244268b53270d2091b525e325fc05cc84d8fd",
+                "unsloth/Qwen-Image-Edit-2511-GGUF", "qwen-image-edit-2511-Q6_K.gguf", "Apache 2.0",
+                "--diffusion-model", [".gguf"], new PictureFileSign(Architecture: "qwen_image", GgufTensor: EditMark)),
+            QwenImage.File(PictureFileRole.TextEncoder),
+            new(PictureFileRole.Vision, "Qwen2.5-VL-7B-Instruct.mmproj-f16.gguf", 1_354_162_912,
+                "2f9b49529bf463c165223e21f10320655a74da61bb64bf7b9fa8b3892cc46926",
+                "mradermacher/Qwen2.5-VL-7B-Instruct-GGUF", "Qwen2.5-VL-7B-Instruct.mmproj-f16.gguf", "Apache 2.0",
+                "--llm_vision", [".gguf"], new PictureFileSign(Architecture: "clip", ProjectionDim: 3584)),
+            QwenImage.File(PictureFileRole.Vae),
+            // It has no switch: it is a LoRA in the kind's own folder, named in every request.
+            new(PictureFileRole.SpeedLora, "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors", 849_608_296,
+                "22226e8d05d354bb356627d428809f5afd7819399b077238a2b70a82883a904f",
+                "lightx2v/Qwen-Image-Edit-2511-Lightning", "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors", "Apache 2.0",
+                "", [".safetensors"], new PictureFileSign(PinnedOnly: true)),
+        ],
+        // Its page asks for this: without it the edits "degrade significantly". Not tried without.
+        ["--model-args", "qwen_image_zero_cond_t=true"],
+        new PictureKindSampling(Steps: 4, Sampler: "euler", Scheduler: null, Guidance: 1.0, FlowShift: 3.0, Negative: ""),
+        TakesNone,
+        PicturePromptStyle.Prose,
+        Filling,
+        Previews: false,
+        Blurb: "Changes a picture, or puts its person into a new scene.",
+        Tried: "In DOG.ai’s trial: 20 of 20 changes right, the same person in 20 of 20 new scenes.",
+        OnlyEdits: true);
+
+    /// <summary>Every kind that draws besides SDXL, in the order they were added. The default first, then the optional downloads.</summary>
     public static IReadOnlyList<PictureKind> All { get; } = [QwenImage, ZImageTurbo, QwenImage21, Flux2Klein4B, Flux2Klein9B];
+
+    /// <summary>Every kind with an entry: those that draw (<see cref="All"/>) and the one that only changes pictures.</summary>
+    public static IReadOnlyList<PictureKind> Known { get; } = [.. All, QwenImageEdit];
 
     /// <summary>The kind DOG.ai offers first: Qwen-Image-2512 (the owner's choice, 2026-11-29).</summary>
     public static PictureKind Default => QwenImage;
@@ -477,7 +544,7 @@ public static class PictureKinds
     public static PictureKind? ById(string? id) => All.FirstOrDefault(k => string.Equals(k.Id, id, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The entry of a kind; null for SDXL, which has none.</summary>
-    public static PictureKind? Of(PictureModelKind kind) => All.FirstOrDefault(k => k.Kind == kind);
+    public static PictureKind? Of(PictureModelKind kind) => Known.FirstOrDefault(k => k.Kind == kind);
 
     /// <summary>
     /// The model the engine loads for a kind: each file is a path inside the kind's folder, <paramref name="imageRoot"/>
@@ -489,7 +556,10 @@ public static class PictureKinds
         // The one builder of a kind's model: the engine keeps a running program only for an equal model, so every place
         // builds it here (with the upscalers folder for a kind that takes Enlarge only, as SDXL's ImageFolders.ModelFor does).
         return new ImageModel(In(model), VaePath: In(vae), UpscalerFolder: kind.Takes.Enlarge ? Path.Combine(imageRoot, ImageFolders.Upscalers) : null,
-            Kind: kind.Kind, TextEncoderPath: In(textEncoder));
+            Kind: kind.Kind, TextEncoderPath: In(textEncoder),
+            // A kind with a LoRA of its own has it in its folder; the parts for editing are always the table's files.
+            LoraFolder: kind.Files.Any(f => f.Role == PictureFileRole.SpeedLora) ? Path.Combine(imageRoot, kind.Folder) : null,
+            VisionPath: kind.Files.FirstOrDefault(f => f.Role == PictureFileRole.Vision) is { } vision ? In(vision.FileName) : null);
     }
 
     /// <summary>The model with the kind's own files as the table names them.</summary>
@@ -498,20 +568,23 @@ public static class PictureKinds
 
     /// <summary>What a kind's GGUF file is for this role, by its header: null when it is the right file, else why not.</summary>
     /// <param name="tensorShape">The shape of a tensor in the file's list, by name (null: not read, or not there).</param>
-    public static string? GgufProblem(PictureKindFile file, string? architecture, int? embeddingLength, Func<string, long[]?>? tensorShape = null)
+    public static string? GgufProblem(PictureKindFile file, string? architecture, int? embeddingLength, Func<string, long[]?>? tensorShape = null, int? projectionDim = null)
     {
         var sign = file.Sign;
         if (sign.GgufTensor is { } tensor)
         {
             // These files name no architecture: a tensor of their own shape tells them (M33 step 3).
             var shape = tensorShape?.Invoke(tensor);
-            return shape is not null && (sign.GgufShape is not { } want || shape.SequenceEqual(want)) ? null : $"This isn’t {RoleName(file.Role)}.";
+            if (shape is null || sign.GgufShape is { } want && !shape.SequenceEqual(want)) return $"This isn’t {RoleName(file.Role)}.";
+            if (sign.Architecture is null) return null;
         }
+        if (sign.NoGgufTensor is { } other && tensorShape?.Invoke(other) is not null) return $"This isn’t {RoleName(file.Role)}: it’s one that changes pictures.";
         if (sign.Architecture is null) return "This file isn’t a GGUF file for this part.";
         if (!string.Equals(architecture, sign.Architecture, StringComparison.OrdinalIgnoreCase))
             return architecture is null ? "DOG.ai couldn’t read this file’s header." : $"A {architecture} model, not {RoleName(file.Role)}.";
         if (sign.EmbeddingLength is { } width && embeddingLength != width)
             return $"A {architecture} model of another size ({embeddingLength?.ToString() ?? "unknown"} wide, not {width}).";
+        if (sign.ProjectionDim is { } reads && projectionDim != reads) return $"A vision part for another text encoder ({projectionDim?.ToString() ?? "unknown"} wide, not {reads}).";
         return null;
     }
 
@@ -536,6 +609,8 @@ public static class PictureKinds
         PictureFileRole.Model => "the diffusion model",
         PictureFileRole.TextEncoder => "the text encoder",
         PictureFileRole.Tokenizer => "the tokenizer",
+        PictureFileRole.Vision => "the vision part",
+        PictureFileRole.SpeedLora => "the speed LoRA",
         _ => "the VAE",
     };
 }

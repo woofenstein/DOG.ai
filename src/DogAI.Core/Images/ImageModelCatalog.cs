@@ -277,6 +277,16 @@ public sealed class ImageModelCatalog(IDocumentStore? documents = null)
         if (Note(lora, n => n with { Starred = starred })) await PersistNotesAsync(ct);
     }
 
+    /// <summary>What a LoRA is used for: the owner's word, else a guess from its name (<see cref="LoraUses.Of"/>).</summary>
+    public LoraUseFor UsedForOf(string lora, LoraFacts? facts) => LoraUses.Of(lora, NoteFor(lora), facts);
+
+    /// <summary>The owner says what a LoRA is used for; null goes back to the guess.</summary>
+    public async Task SetLoraUsedForAsync(string lora, LoraUseFor? usedFor, CancellationToken ct = default)
+    {
+        if (usedFor is { } use && !Enum.IsDefined(use)) throw new InvalidOperationException("DOG.ai doesn’t know that use.");
+        if (Note(lora, n => n with { UsedFor = usedFor })) await PersistNotesAsync(ct);
+    }
+
     /// <summary>
     /// Puts LoRAs into a group, or (empty) takes them out of their label, back to their folder's group. A label that is
     /// another's but for case takes that one's spelling. Nothing is moved on disk (default 1).

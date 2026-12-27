@@ -737,7 +737,8 @@ public sealed class CardCoordinator : IImageEngine, IVideoEngine
             if (kind.Problems(request) is { Count: > 0 } refused) throw new ImageEngineException(string.Join(" ", refused));
         }
         if (CheckpointFamilies.Of(_images.Model.Kind)?.Problems(request) is { Count: > 0 } cannot) throw new ImageEngineException(string.Join(" ", cannot));
-        if (FillingOf(_images.Model) is { } filling) return await DrawFillingCardAsync(filling, request, progress, ct).ConfigureAwait(false);
+        if (FillingOf(_images.Model) is { } filling)
+            return await FillingCardAsync(filling, plan => _images.DrawPlannedAsync(request, plan, progress, ct), progress, ct).ConfigureAwait(false);
 
         Interlocked.Increment(ref _pictures);
         Changed?.Invoke();
@@ -766,6 +767,21 @@ public sealed class CardCoordinator : IImageEngine, IVideoEngine
     }
 
     /// <summary>
+    /// Changes a picture (M45 step 5). Every way takes the card as a kind that fills it does, by its own memory lines, and
+    /// the engine is always told how much of the card it may use (<see cref="EditWay.MemoryFor"/>).
+    /// </summary>
+    public async Task<ImageResult> EditAsync(EditRequest request, IProgress<ImageProgress>? progress = null, CancellationToken ct = default)
+    {
+        // Checked before anything is moved, as for a picture that is drawn.
+        if (request.Problems() is { Count: > 0 } problems) throw new ImageEngineException(string.Join(" ", problems));
+        if (_images.Model is not { } model) throw new ImageEngineException(NoModel);
+        var way = EditWays.Of(request.Way)!;
+        if (model.Kind != way.Kind) throw new ImageEngineException("The model for changing this picture isn’t loaded. Try again.");
+        var filling = new CardFilling(way.Name, way.MemoryFor(_fileSize(model.CheckpointPath)));
+        return await FillingCardAsync(filling, plan => _images.EditPlannedAsync(request, plan, progress, ct), progress, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// A picture of a kind that fills the card (M33: Qwen-Image; it failed beside a loaded chat model and beside
     /// another program holding 5 GB). It goes the way a clip does, not the way an SDXL picture does: the door is closed
     /// so no guest comes onto the card meanwhile, and under one turn the chat model is set aside (a reply being written
@@ -774,7 +790,7 @@ public sealed class CardCoordinator : IImageEngine, IVideoEngine
     /// (<see cref="PictureKindMemory.PlanFor"/>). Too little of the card, or of the PC's memory, is refused in words
     /// before the engine is asked.
     /// </summary>
-    private async Task<ImageResult> DrawFillingCardAsync(CardFilling kind, ImageRequest request, IProgress<ImageProgress>? progress, CancellationToken ct)
+    private async Task<ImageResult> FillingCardAsync(CardFilling kind, Func<double?, Task<ImageResult>> draw, IProgress<ImageProgress>? progress, CancellationToken ct)
     {
         Interlocked.Increment(ref _pictures);
         var reached = false;
@@ -792,7 +808,7 @@ public sealed class CardCoordinator : IImageEngine, IVideoEngine
                 await _door.EmptyAsync(ct).ConfigureAwait(false);
                 var plan = await ClearForKindAsync(kind, model, progress, ct).ConfigureAwait(false);
                 reached = true;
-                return await _images.DrawPlannedAsync(request, plan, progress, ct).ConfigureAwait(false);
+                return await draw(plan).ConfigureAwait(false);
             }
             finally
             {

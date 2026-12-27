@@ -583,6 +583,32 @@ namespace DogAI.Data.Migrations
                     b.ToTable("Letterings", (string)null);
                 });
 
+            modelBuilder.Entity("DogAI.Core.Images.KeptPictureSource", b =>
+                {
+                    b.Property<long>("PictureId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Bytes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<byte[]>("Image")
+                        .IsRequired()
+                        .HasColumnType("BLOB");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("PictureId", "Position");
+
+                    b.ToTable("PictureSources", (string)null);
+                });
+
             modelBuilder.Entity("DogAI.Core.Images.Picture", b =>
                 {
                     b.Property<long>("Id")
@@ -598,6 +624,10 @@ namespace DogAI.Data.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EditTask")
+                        .HasMaxLength(40)
                         .HasColumnType("TEXT");
 
                     b.Property<double?>("FlowShift")

@@ -531,6 +531,8 @@ public partial class App : Application
             else if (job.UseCase == DogAI.Core.Images.AnimaFiles.UseCase) { }
             // Krea 2's and Moss's shared files (M45), for the same reason.
             else if (DogAI.Core.Images.CheckpointFamilies.All.Any(f => f.UseCase == job.UseCase)) { }
+            // Nor the part a family needs to change pictures (M45 step 5): a vision part, which would read as a chat model's.
+            else if (DogAI.Core.Images.CheckpointFamilies.All.Any(f => f.ForEditing?.UseCase == job.UseCase)) { }
             // The full tag list (Models › On this PC › Pictures › Tags), checked against its pinned SHA-256 by the download itself.
             else if (job.UseCase == DogAI.Engine.Images.ExtraTags.UseCase) _ = extraTags.LoadAsync(Path.GetDirectoryName(Path.GetDirectoryName(job.MainPath)));
             // A projector fetched on its own (Get picture input) is found beside its model by rule at the next load: no record.

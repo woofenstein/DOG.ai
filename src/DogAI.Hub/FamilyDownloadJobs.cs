@@ -29,6 +29,26 @@ public static class FamilyDownloadJobs
         };
     }
 
+    /// <summary>The title of the download a family needs to change pictures (M45 step 5).</summary>
+    public static string EditingTitleOf(CheckpointFamily family) => family.Name + ": for editing";
+
+    /// <summary>
+    /// The job for the files a family needs only to change a picture (<see cref="CheckpointFamily.ForEditing"/>): a download of
+    /// its own with a use case of its own, so it is never taken for the shared files a checkpoint draws with.
+    /// </summary>
+    public static DownloadJob BuildEditing(string imageRoot, CheckpointFamily family, IReadOnlyDictionary<string, IReadOnlyList<RemoteFile>> listings)
+    {
+        var editing = family.ForEditing ?? throw new DownloadRefusedException($"{family.Name} isn’t used to change pictures.");
+        return new DownloadJob
+        {
+            Repo = editing.Files[0].Repo,
+            Title = EditingTitleOf(family),
+            UseCase = editing.UseCase,
+            Folder = Path.Combine(imageRoot, family.Folder),
+            Parts = PictureKindDownloadJobs.PartsFor(editing.Files, $"the part for editing with {family.Name}", listings),
+        };
+    }
+
     /// <summary>The repositories whose file lists <see cref="Build"/> needs for these files.</summary>
     public static IReadOnlyList<string> ReposFor(CheckpointFamily family, IEnumerable<PictureFileRole> roles)
     {

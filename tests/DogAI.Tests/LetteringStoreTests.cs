@@ -243,7 +243,7 @@ public sealed class LetteringStoreTests : IDisposable
         Assert.Equal(["PictureId"], Strings(db, "SELECT name FROM pragma_table_info('Letterings') WHERE pk = 1"));
         // A migration that rebuilds Pictures (as PicturePreviews and PictureKinds did) drops this trigger with the old
         // table, and must create it again: this test then fails until it does.
-        Assert.Equal(["Letterings_picture_ad", "Pictures_character_ad", "Pictures_message_ad", "Pictures_persona_ad"],
+        Assert.Equal(["Letterings_picture_ad", "PictureSources_picture_ad", "Pictures_character_ad", "Pictures_message_ad", "Pictures_persona_ad"],
             Strings(db, "SELECT name FROM sqlite_master WHERE type = 'trigger' AND (tbl_name = 'Pictures' OR name LIKE 'Pictures_%') ORDER BY name"));
         Assert.Equal(["Pictures"], Strings(db, "SELECT tbl_name FROM sqlite_master WHERE name = 'Letterings_picture_ad'"));
     }
@@ -268,7 +268,14 @@ public sealed class LetteringStoreTests : IDisposable
             var factory = services.GetRequiredService<IDbContextFactory<DogDbContext>>();
             await using var db = await factory.CreateDbContextAsync();
             await db.GetService<IMigrator>().MigrateAsync("20261129225007_PictureKinds");
-            id = (await services.GetRequiredService<IPictureStore>().AddAsync(Sample())).Id;
+            // With that build's own columns: today's store writes one more (M45).
+            var old = Sample();
+            await db.Database.ExecuteSqlRawAsync(
+                "INSERT INTO Pictures (OwnerKind, OwnerId, ImageWidth, ImageHeight, ImageBytes, Checkpoint, Prediction, Prompt, NegativePrompt, " +
+                "Width, Height, Seed, Steps, Sampler, Guidance, ClipSkip, Loras, CreatedAt, Kind, Image) VALUES " +
+                "('images', 0, 960, 640, {0}, {1}, 0, {2}, 'lowres', 960, 640, {3}, 28, 'euler', 5.5, 2, '[]', '2026-11-29 10:00:00', 'Sdxl', {4})",
+                old.Image.Length, old.Checkpoint, old.Prompt, old.Seed, old.Image);
+            id = 1;
         }
         SqliteConnection.ClearAllPools();
         await Use(paths, null, async s =>

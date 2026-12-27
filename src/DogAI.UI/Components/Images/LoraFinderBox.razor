@@ -163,6 +163,8 @@
             _facts.Clear();
             // Only the LoRAs made for the kind of checkpoint in use (M35), by each file's own header.
             var fitting = Checkpoint is { } checkpoint ? Loras.Where(f => LoraKinds.Fits(f.Facts, checkpoint)).ToList() : Loras;
+            // Never one made for changing pictures (M45 step 5): every place with this finder draws from a prompt.
+            fitting = LoraUses.Offered(fitting, Catalog);
             foreach (var file in fitting) _facts[ImageModelCatalog.Normalise(file.Path)] = file.Facts;
             // Found by the words the chips show: the card's, else the file's own, cleaned first.
             _entries = [.. fitting.Select(f => _shelf.Entry(Catalog, f.Path, f.Facts, _seenTags))];

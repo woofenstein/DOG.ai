@@ -827,7 +827,7 @@ else
     {
         _loraFiles = [.. Files(ImageFileKind.Lora).Select(f => new LoraFile(ImageModelCatalog.Normalise(f.RelativePath), f.Verdict.Lora))];
         _loraByPath = _loraFiles.ToDictionary(f => f.Path, StringComparer.OrdinalIgnoreCase);
-        _lorasByKind = _loraFiles.CountBy(f => LoraKinds.KindOf(f.Facts)).ToDictionary();
+        _lorasByKind = LoraUses.Offered(_loraFiles, Catalog).CountBy(f => LoraKinds.KindOf(f.Facts)).ToDictionary();
     }
 
     /// <summary>How many of the LoRA files were made for each kind of checkpoint (M35, M45), counted once with the folder.</summary>

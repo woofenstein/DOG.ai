@@ -264,6 +264,19 @@ public sealed class Picture
     public DateTime CreatedAt { get; set; }
 
     /// <summary>
+    /// What it was made for out of another picture (M45 step 5), or null for a picture drawn from its prompt. For an edit
+    /// <see cref="Prompt"/> is the instruction, and the picture(s) it was made from are rows of their own
+    /// (<see cref="KeptPictureSource"/>): <see cref="ToEdit"/> makes it again, <see cref="ToRequest"/> would draw something else.
+    /// </summary>
+    public EditTask? EditTask { get; set; }
+
+    /// <summary>
+    /// The very pictures an edit was made from, given with it when it is kept. Not a column, and null on every picture the
+    /// store hands out: ask <see cref="IPictureStore.SourcesAsync"/>.
+    /// </summary>
+    public IReadOnlyList<byte[]>? Sources { get; set; }
+
+    /// <summary>
     /// The picture numbered <paramref name="index"/> of a finished drawing, ready to keep. <paramref name="checkpoint"/> is
     /// the checkpoint's path inside the checkpoints folder and <paramref name="settings"/> its card as it was when drawing.
     /// </summary>
@@ -357,12 +370,35 @@ public sealed class Picture
         OfShared(ownerKind, ownerId, LoraKinds.KindOf(verdict), checkpoint, request, result, index)
             ?? Of(ownerKind, ownerId, checkpoint, settings, request, result, index);
 
+    /// <summary>
+    /// A picture made out of another one (M45 step 5), with the pictures it was made from. A checkpoint is named by its path
+    /// inside the checkpoints folder, every other file as for the way's own model.
+    /// </summary>
+    public static Picture OfEdit(string ownerKind, long ownerId, EditRequest request, ImageResult result)
+    {
+        var way = EditWays.Of(request.Way) ?? throw new InvalidOperationException(string.Join(" ", request.Problems()));
+        string Named(PictureFileRole role) => way.Files.First(f => f.Role == role).FileName;
+        var picture = Of(ownerKind, ownerId, request.Checkpoint ?? Named(PictureFileRole.Model), Named(PictureFileRole.Vae), ImagePrediction.Auto, way.AsDrawn(request), result);
+        picture.Kind = way.Kind;
+        picture.TextEncoder = Named(PictureFileRole.TextEncoder);
+        // Only the owner's own LoRA: a speed LoRA is part of the model, like its text encoder.
+        picture.Loras = request.Lora is { } lora ? [lora with { Path = ImageModelCatalog.Normalise(lora.Path) }] : [];
+        picture.EditTask = request.Task;
+        picture.Sources = request.Sources;
+        return picture;
+    }
+
+    /// <summary>The edit that makes this picture again from the pictures it was made from; null for a picture that is no edit.</summary>
+    public EditRequest? ToEdit(IReadOnlyList<byte[]> sources) => EditTask is not { } task ? null
+        : new EditRequest(Prompt, sources, task, Kind, Width, Height, Seed, EditWays.Of(Kind)?.Family is null ? null : Checkpoint, Loras.FirstOrDefault());
+
     /// <summary>The request that draws this picture again: same seed and settings, kept the same way.</summary>
     public ImageRequest ToRequest() => new ImageRequest(Prompt, NegativePrompt, Width, Height, Seed, Steps, Sampler, Scheduler, Guidance,
         ClipSkip, Loras, Hires, FlowShift: FlowShift).ForKeeping();
 
     /// <summary>The model to load to draw it again. <paramref name="imageRoot"/> is the image models folder as it is now.</summary>
-    public ImageModel ModelIn(string imageRoot) => PictureKinds.Of(Kind) is { } kind
+    public ImageModel ModelIn(string imageRoot) => EditTask is not null && EditWays.Of(Kind) is { } way ? way.ModelFor(imageRoot, Checkpoint, TextEncoder, Vae)
+        : PictureKinds.Of(Kind) is { } kind
         ? PictureKinds.ModelFor(imageRoot, kind, Checkpoint, TextEncoder ?? "", Vae ?? "")
         : ImageFolders.SharedModelFor(imageRoot, Checkpoint, Kind, TextEncoder, Vae) ?? ImageFolders.ModelFor(imageRoot, Checkpoint, Vae, Prediction);
 
@@ -382,6 +418,15 @@ public sealed class Picture
             problems.Add("The checkpoint must be named by its path inside the checkpoints folder.");
         if (Vae is not null && !ImageRequest.IsSafeRelativePath(Vae))
             problems.Add("The VAE must be named by its path inside the vae folder.");
+        if (EditTask is not null)
+        {
+            // An edit is kept only whole: without the pictures it came from it could not be made again.
+            if (TextEncoder is null || !ImageRequest.IsSafeRelativePath(TextEncoder) || Vae is null) problems.Add("The model’s text encoder and VAE must be named.");
+            if (Seed < 0) problems.Add("The picture’s seed isn’t known.");
+            problems.AddRange(ToEdit(Sources ?? [])!.Problems());
+            return problems;
+        }
+        if (Sources is not null) problems.Add("A picture drawn from a prompt has no picture it was made from.");
         if (PictureKinds.Of(Kind) is { } kind)
         {
             if (TextEncoder is null || !ImageRequest.IsSafeRelativePath(TextEncoder))
@@ -411,6 +456,27 @@ public sealed class Picture
 }
 
 /// <summary>
+/// A picture a kept edit was made from (M45 step 5): a row of its own, removed with the edit by a trigger. The very bytes
+/// that were sent, so the edit is made again byte for byte. <see cref="Image"/> is the last column, as every large value is.
+/// </summary>
+public sealed class KeptPictureSource
+{
+    /// <summary>The kept edit (a row of <c>Pictures</c>).</summary>
+    public long PictureId { get; set; }
+
+    /// <summary>0 for the first picture, 1 for the second.</summary>
+    public int Position { get; set; }
+
+    public int Width { get; set; }
+    public int Height { get; set; }
+
+    /// <summary>The size of <see cref="Image"/> in bytes, readable without it.</summary>
+    public int Bytes { get; set; }
+
+    public byte[] Image { get; set; } = [];
+}
+
+/// <summary>
 /// Kept pictures. The real one is <c>SqlitePictureStore</c> (DogAI.Data). Nothing here draws: a picture is drawn through
 /// <see cref="IImageEngine"/>, lives in memory, and reaches the disk only through <see cref="AddAsync"/>.
 /// </summary>
@@ -424,6 +490,9 @@ public interface IPictureStore
 
     /// <summary>The picture with its image, or null when it is gone.</summary>
     Task<Picture?> GetAsync(long id, CancellationToken ct = default);
+
+    /// <summary>The pictures an edit was made from, byte for byte as they were sent, in their order; none for a drawn picture or one that is gone.</summary>
+    Task<IReadOnlyList<byte[]>> SourcesAsync(long id, CancellationToken ct = default);
 
     /// <summary>Only the image (WebP), or null when the picture is gone.</summary>
     Task<byte[]?> ImageAsync(long id, CancellationToken ct = default);

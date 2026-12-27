@@ -416,7 +416,7 @@ public sealed class PictureKindStoreTests : IDisposable
         var paths = Install("a");
         await Use(paths, null, _ => Task.CompletedTask);
         var columns = Columns(paths, null);
-        Assert.Equal(["Kind", "TextEncoder", "FlowShift", "Preview", "Image"], columns.TakeLast(5));
+        Assert.Equal(["Kind", "TextEncoder", "FlowShift", "EditTask", "Preview", "Image"], columns.TakeLast(6));
     }
 
     /// <summary>
@@ -472,14 +472,14 @@ public sealed class PictureKindStoreTests : IDisposable
             Assert.Equal(4, next.Id);
             Assert.Equal(PictureModelKind.QwenImage, (await store.GetAsync(next.Id))!.Kind);
         });
-        Assert.Equal(["Kind", "TextEncoder", "FlowShift", "Preview", "Image"], Columns(paths, key).TakeLast(5));
+        Assert.Equal(["Kind", "TextEncoder", "FlowShift", "EditTask", "Preview", "Image"], Columns(paths, key).TakeLast(6));
         // The triggers are back on the three tables.
         var triggers = Convert.ToInt64(new Func<object?>(() =>
         {
             using var db = new SqliteConnection(DatabaseLock.ConnectionString(paths.DatabaseFile, key));
             db.Open();
             using var command = db.CreateCommand();
-            command.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'Pictures_%_ad'";
+            command.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'Pictures!_%!_ad' ESCAPE '!'";
             return command.ExecuteScalar();
         })());
         Assert.Equal(3, triggers);

@@ -36,6 +36,7 @@ public sealed partial class DogDbContext(DbContextOptions<DogDbContext> options)
     public DbSet<Clip> Clips => Set<Clip>();
     public DbSet<ClonedVoice> ClonedVoices => Set<ClonedVoice>();
     public DbSet<KeptLettering> Letterings => Set<KeptLettering>();
+    public DbSet<KeptPictureSource> PictureSources => Set<KeptPictureSource>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -123,6 +124,18 @@ public sealed partial class DogDbContext(DbContextOptions<DogDbContext> options)
             e.Property(p => p.Scheduler).HasMaxLength(40);
             e.Property(p => p.Loras).HasConversion(Json<List<LoraUse>>(), JsonComparer<List<LoraUse>>());
             e.Property(p => p.Hires).HasConversion(HiresJson);
+            // What an edit was made for, by name (M45 step 5); null for every drawn picture. Its sources are their own rows.
+            e.Property(p => p.EditTask).HasConversion<string>().HasMaxLength(40);
+            e.Ignore(p => p.Sources);
+        });
+        // The pictures a kept edit was made from (M45 step 5). No foreign key, for Letterings' reason (below): a trigger on
+        // Pictures removes them. The image is the last column.
+        model.Entity<KeptPictureSource>(e =>
+        {
+            e.ToTable("PictureSources");
+            e.HasKey(s => new { s.PictureId, s.Position });
+            e.Property(s => s.PictureId).ValueGeneratedNever();
+            e.Property(s => s.Image).IsRequired();
         });
         model.Entity<Character>(e =>
         {

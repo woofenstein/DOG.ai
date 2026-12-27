@@ -1,0 +1,45 @@
+fn positive_extent(value) {
+    return -math::min(-1, -math::round(value))
+}
+
+fn prepare_vision(image, longest_side) {
+    shape = tensor::shape(image)
+    long_edge = shape[0] + shape[1] - math::min(shape[0], shape[1])
+    scale = math::min(longest_side, long_edge) / long_edge
+    size = [positive_extent(shape[0] * scale), positive_extent(shape[1] * scale)]
+    return tensor::interpolate(image, size = size, mode = "bilinear", antialias = true)
+}
+
+fn encode_reference(image, vae, rng, width, height) {
+    shape = tensor::shape(image)
+    crop_width = math::min(shape[0], positive_extent(shape[1] * width / height))
+    crop_height = math::min(shape[1], positive_extent(shape[0] * height / width))
+    x = math::floor((shape[0] - crop_width) / 2)
+    y = math::floor((shape[1] - crop_height) / 2)
+    cropped = tensor::crop(image, axes = [0, 1], start = [x, y], size = [crop_width, crop_height])
+    pixels = tensor::interpolate(cropped, size = [width, height], mode = "bicubic", antialias = true)
+    return vae_to_dit_latents(vae, vae_encode(vae, tensor::clamp(pixels, 0.0, 1.0), rng = rng))
+}
+
+fn main(ref0, words) {
+    references = map([ref0], process = decoded)
+    base_model = load_dit("D:\\m\\image\\checkpoints\\own\\k.safetensors", family = "krea2")
+    model = apply_lora(base_model, load_lora("D:\\m\\image\\loras\\own\\edit.safetensors"), weight = 0.8999999761581421, mode = "forward")
+    text = load_text_encoder("D:\\m\\image\\krea2\\Qwen3VL-4B-Instruct-Q8_0.gguf", family = "krea2", vision_path = "D:\\m\\image\\krea2\\mmproj-Qwen3VL-4B-Instruct-F16.gguf")
+    vae = load_vae("D:\\m\\image\\krea2\\qwen_image_vae.safetensors", family = "krea2")
+    encode_rng = make_rng("cuda", seed = 7)
+    reference_latents = map(references, process = encode_reference, vae = vae, rng = encode_rng, width = 1216, height = 832)
+    vision_images = map(references, process = prepare_vision, longest_side = 768)
+    condition = encode_prompt(text, words, width = 1216, height = 832, image_bindings = {subject = vision_images[-1]})
+    predict = predictor(model, condition, ref_latents = reference_latents, ref_index_mode = "increase", force_ref_timestep_zero = false)
+    base = tensor::zeros(latent_shape(vae, width = 1216, height = 832))
+    sigmas = make_sigmas(predict, latent = base, steps = 8, scheduler = "simple")
+    rng = make_rng("cuda", seed = 7)
+    start = add_noise(predict, base, tensor::randn_like(base, rng = rng), sigma = sigmas[0])
+    latent = sample(start, sigmas, predict = predict, method = "euler", rng = rng)
+    return {picture = image::encode(vae_decode(vae, dit_to_vae_latents(vae, latent)), format = "webp", quality = 90, metadata = "")}
+}
+
+fn decoded(data) {
+    return image::to_f32(image::decode(data), channels = 3)
+}

@@ -124,6 +124,9 @@ public static class PngText
         output.Write(buffer);
     }
 
+    /// <summary>The checksum a PNG part carries: over its name and its content.</summary>
+    internal static uint Checksum(ReadOnlySpan<byte> typed) => Crc32.Append(0xFFFFFFFFu, typed) ^ 0xFFFFFFFFu;
+
     private static class Crc32
     {
         private static readonly uint[] Table = Enumerable.Range(0, 256).Select(n =>

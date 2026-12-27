@@ -428,7 +428,7 @@ public static class ImagesPanels
     /// kind's name, anything else as <see cref="CheckpointName"/>.
     /// </summary>
     public static string ModelName(string? checkpoint) =>
-        PictureKinds.All.FirstOrDefault(k => string.Equals(k.File(PictureFileRole.Model).FileName, checkpoint, StringComparison.OrdinalIgnoreCase))?.Name
+        PictureKinds.Known.FirstOrDefault(k => string.Equals(k.File(PictureFileRole.Model).FileName, checkpoint, StringComparison.OrdinalIgnoreCase))?.Name
         ?? CheckpointName(checkpoint);
 
     /// <summary>

@@ -14,13 +14,62 @@ namespace DogAI.Core.Images;
 /// <param name="Name">The owner's own name (one line, at most <see cref="LoraNotes.MaxName"/>), or null for the file name.</param>
 /// <param name="Group">The owner's group label, or null: then a file in a subfolder is in that folder's group (<see cref="LoraNotes.FolderGroup"/>).</param>
 /// <param name="DrawnAt">When Images › Make last drew with it ticked (UTC), or null.</param>
-public sealed record LoraNote(string? Name = null, bool Starred = false, string? Group = null, DateTime? DrawnAt = null)
+/// <param name="UsedFor">What the owner says it is used for (M45 step 5), or null: then its name is asked (<see cref="LoraUses.Of"/>).</param>
+public sealed record LoraNote(string? Name = null, bool Starred = false, string? Group = null, DateTime? DrawnAt = null, LoraUseFor? UsedFor = null)
 {
     public static LoraNote None { get; } = new();
 
     /// <summary>Nothing set: such a note is not kept.</summary>
     [JsonIgnore]
-    public bool IsEmpty => Name is null && !Starred && Group is null && DrawnAt is null;
+    public bool IsEmpty => Name is null && !Starred && Group is null && DrawnAt is null && UsedFor is null;
+}
+
+/// <summary>What a LoRA is used for (M45 step 5). Saved as a number in the <c>image-models</c> document: keep the order.</summary>
+public enum LoraUseFor
+{
+    /// <summary>Pictures drawn from a prompt.</summary>
+    Drawing,
+
+    /// <summary>Changing a picture (<see cref="EditTask.Change"/>).</summary>
+    ChangingAPicture,
+
+    /// <summary>Putting the person of a picture into a new scene (<see cref="EditTask.NewScene"/>).</summary>
+    PersonInANewScene,
+}
+
+/// <summary>
+/// Which LoRAs a place offers (M45 step 5). A LoRA made for editing does nothing good to a picture drawn from a prompt, and
+/// one made for drawing cannot edit, so each is offered only where it is of use. This decides what is <i>offered</i>, and
+/// nothing else: a LoRA already in use stays in use, and no request changes because a LoRA was marked.
+/// </summary>
+public static class LoraUses
+{
+    /// <summary>
+    /// What a LoRA is used for: the owner's word, else a guess from the whole words of its file name and its own name
+    /// ("identity": a person in a new scene; "edit": changing a picture). Only a LoRA made for a family that can change
+    /// pictures (<see cref="CheckpointFamily.ForEditing"/>: Krea 2) can be anything but <see cref="LoraUseFor.Drawing"/>.
+    /// </summary>
+    public static LoraUseFor Of(string lora, LoraNote note, LoraFacts? facts)
+    {
+        if (CheckpointFamilies.Of(facts?.MadeFor)?.ForEditing is null) return LoraUseFor.Drawing;
+        if (note.UsedFor is { } said && Enum.IsDefined(said)) return said;
+        var words = ImageFileRecognizer.Words(LoraNotes.FileName(lora)).Concat(ImageFileRecognizer.Words(note.Name ?? "")).ToHashSet();
+        return words.Contains("identity") ? LoraUseFor.PersonInANewScene
+            : words.Contains("edit") || words.Contains("editing") ? LoraUseFor.ChangingAPicture
+            : LoraUseFor.Drawing;
+    }
+
+    /// <summary>The LoRAs a place offers, in their order: for a task of the Edit tab the ones made for it, else (null) the ones to draw with.</summary>
+    public static IReadOnlyList<LoraFile> Offered(IEnumerable<LoraFile> loras, ImageModelCatalog catalog, EditTask? task = null)
+    {
+        var wanted = task switch
+        {
+            EditTask.Change => LoraUseFor.ChangingAPicture,
+            EditTask.NewScene => LoraUseFor.PersonInANewScene,
+            _ => LoraUseFor.Drawing,
+        };
+        return [.. loras.Where(l => catalog.UsedForOf(l.Path, l.Facts) == wanted)];
+    }
 }
 
 /// <summary>The rules for a LoRA's own name and group (M25 defaults 1 and 6).</summary>

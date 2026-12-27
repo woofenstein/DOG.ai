@@ -47,7 +47,7 @@ public static class PictureKindLibrary
         var folder = FolderOf(imageRoot, kind);
         foreach (var file in kind.Files)
         {
-            foreach (var path in new[] { file.FileName, file.FileName + ".part", file.FileName + ".part.segments" }.Select(n => Path.Combine(folder, n)))
+            foreach (var path in new[] { file.FileName, file.FileName + ".part", file.FileName + ".part.segments", file.FileName + ".copy" }.Select(n => Path.Combine(folder, n)))
             {
                 try
                 {
@@ -124,12 +124,12 @@ public static class PictureKindLibrary
             using var stream = Open(info, 1 << 16);
             var header = GgufReader.Read(stream);
             IReadOnlyDictionary<string, long[]>? shapes = null;
-            if (file.Sign.GgufTensor is not null)
+            if (file.Sign.GgufTensor is not null || file.Sign.NoGgufTensor is not null)
             {
                 stream.Position = 0;
                 shapes = GgufReader.TensorShapes(stream);
             }
-            problem = PictureKinds.GgufProblem(file, header.Architecture, header.EmbeddingLength, name => shapes?.GetValueOrDefault(name));
+            problem = PictureKinds.GgufProblem(file, header.Architecture, header.EmbeddingLength, name => shapes?.GetValueOrDefault(name), header.ProjectionDim);
         }
         else
         {

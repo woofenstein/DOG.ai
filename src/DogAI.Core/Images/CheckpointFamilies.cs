@@ -16,6 +16,7 @@ namespace DogAI.Core.Images;
 /// <param name="UseCase">The use case of the shared files' download in the downloads list.</param>
 /// <param name="Shared">The shared files, in the order the engine is given them, each with its switch.</param>
 /// <param name="MaxHiresScale">The most a hires fix may enlarge; more is refused in words.</param>
+/// <param name="ForEditing">What changing a picture needs besides (M45 step 5), or null for a family that isn't used for it. Never part of <paramref name="Shared"/>: a checkpoint draws in Create without it.</param>
 public sealed record CheckpointFamily(
     PictureModelKind Kind,
     ImageFamily Family,
@@ -24,7 +25,8 @@ public sealed record CheckpointFamily(
     string Folder,
     string UseCase,
     IReadOnlyList<PictureKindFile> Shared,
-    double MaxHiresScale)
+    double MaxHiresScale,
+    CheckpointFamilyEditing? ForEditing = null)
 {
     private const long Gb = 1L << 30;
 
@@ -99,6 +101,7 @@ public sealed record CheckpointFamily(
         PictureFileRole.TextEncoder => model.TextEncoderPath,
         PictureFileRole.Tokenizer => model.TokenizerPath,
         PictureFileRole.Vae => model.VaePath,
+        PictureFileRole.Vision => model.VisionPath,
         _ => model.CheckpointPath,
     };
 
@@ -107,6 +110,7 @@ public sealed record CheckpointFamily(
     {
         PictureFileRole.TextEncoder => "text encoder",
         PictureFileRole.Tokenizer => "tokenizer",
+        PictureFileRole.Vision => "vision part",
         _ => "VAE",
     };
 
@@ -123,6 +127,12 @@ public sealed record CheckpointFamily(
         : $"{Name} requires the picture engine {PictureEngine.Tag}. DOG.ai’s copy is {engineTag}, which can’t draw with it. Press **Update** in " +
           Text.ScreenNames.Name(Models.ModelsPlaces.EnginesName) + ".";
 }
+
+/// <summary>
+/// The files a checkpoint family needs only to change a picture (M45 step 5), in the family's own folder, as a download of
+/// their own: while they are missing its checkpoints draw as always.
+/// </summary>
+public sealed record CheckpointFamilyEditing(string UseCase, IReadOnlyList<PictureKindFile> Files);
 
 /// <summary>
 /// Krea 2 and Moss (M45). Files and settings come from M45 step 1's trial on the pinned engine, the card and memory lines
@@ -157,7 +167,14 @@ public static class CheckpointFamilies
                 "--llm", [".gguf"], new PictureFileSign(Architecture: "qwen3vl", EmbeddingLength: 2560)),
             PictureKinds.QwenImage.File(PictureFileRole.Vae),
         ],
-        MaxHiresScale: 4);
+        MaxHiresScale: 4,
+        ForEditing: new("krea2-editing",
+        [
+            new(PictureFileRole.Vision, "mmproj-Qwen3VL-4B-Instruct-F16.gguf", 836_180_256,
+                "256f3a43bd4205ffef48d6b92715e1e70b5b0e9aef06522584967513a9985331",
+                "Qwen/Qwen3-VL-4B-Instruct-GGUF", "mmproj-Qwen3VL-4B-Instruct-F16.gguf", "Apache 2.0",
+                "--llm_vision", [".gguf"], new PictureFileSign(Architecture: "clip", ProjectionDim: 2560)),
+        ]));
 
     /// <summary>
     /// Moss: the Qwen3.5 9B text encoder with its tokenizer (the engine has another one built in) and FLUX.2's VAE. A hires

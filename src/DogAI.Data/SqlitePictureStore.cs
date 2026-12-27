@@ -73,6 +73,7 @@ public sealed class SqlitePictureStore(IDbContextFactory<DogDbContext> factory, 
                 Loras = p.Loras,
                 Hires = p.Hires,
                 CreatedAt = p.CreatedAt,
+                EditTask = p.EditTask,
             })
             .ToListAsync(ct);
         return new PicturePage(pictures, total, skip);
@@ -118,8 +119,28 @@ public sealed class SqlitePictureStore(IDbContextFactory<DogDbContext> factory, 
         picture.Loras = [.. picture.Loras.Select(l => l with { Path = ImageModelCatalog.Normalise(l.Path) })];
         if (picture.CreatedAt == default) picture.CreatedAt = DateTime.UtcNow;
         db.Pictures.Add(picture);
+        if (picture.Sources is not { } sources)
+        {
+            await db.SaveChangesAsync(ct);
+            return picture;
+        }
+        // An edit and the pictures it was made from are kept together or not at all.
+        await using var together = await db.Database.BeginTransactionAsync(ct);
         await db.SaveChangesAsync(ct);
+        for (var i = 0; i < sources.Count; i++)
+        {
+            var (width, height) = EditPicture.SizeOf(sources[i]) ?? default;
+            db.PictureSources.Add(new KeptPictureSource { PictureId = picture.Id, Position = i, Width = width, Height = height, Bytes = sources[i].Length, Image = sources[i] });
+        }
+        await db.SaveChangesAsync(ct);
+        await together.CommitAsync(ct);
         return picture;
+    }
+
+    public async Task<IReadOnlyList<byte[]>> SourcesAsync(long id, CancellationToken ct = default)
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+        return await db.PictureSources.AsNoTracking().Where(s => s.PictureId == id).OrderBy(s => s.Position).Select(s => s.Image).ToListAsync(ct);
     }
 
     public async Task<Picture?> GetAsync(long id, CancellationToken ct = default)
@@ -169,6 +190,7 @@ public sealed class SqlitePictureStore(IDbContextFactory<DogDbContext> factory, 
                 Loras = p.Loras,
                 Hires = p.Hires,
                 CreatedAt = p.CreatedAt,
+                EditTask = p.EditTask,
             })
             .ToListAsync(ct);
     }

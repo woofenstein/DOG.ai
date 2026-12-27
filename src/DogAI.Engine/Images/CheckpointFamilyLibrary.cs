@@ -29,17 +29,20 @@ public static class CheckpointFamilyLibrary
     /// place, moved in one step, then read back. A file already in the family's folder is left alone, right or wrong.
     /// Returns the roles copied.
     /// </summary>
-    public static IReadOnlyList<PictureFileRole> CopyShared(string imageRoot, CheckpointFamily family)
+    public static IReadOnlyList<PictureFileRole> CopyShared(string imageRoot, CheckpointFamily family) => CopyPinned(imageRoot, family.Folder, family.Shared);
+
+    /// <summary>The same for any folder of pinned files (M45 step 5: Qwen-Image-Edit's text encoder and VAE are Qwen-Image-2512's).</summary>
+    internal static IReadOnlyList<PictureFileRole> CopyPinned(string imageRoot, string folder, IReadOnlyList<PictureKindFile> files)
     {
         var copied = new List<PictureFileRole>();
-        foreach (var file in family.Shared)
+        foreach (var file in files)
         {
-            var target = Path.Combine(FolderOf(imageRoot, family), file.FileName);
-            if (File.Exists(target) || Source(imageRoot, family, file) is not { } source) continue;
+            var target = Path.Combine(imageRoot, folder, file.FileName);
+            if (File.Exists(target) || Source(imageRoot, folder, file) is not { } source) continue;
             var part = target + ".copy";
             try
             {
-                Ensure(imageRoot, family);
+                Directory.CreateDirectory(Path.Combine(imageRoot, folder));
                 File.Copy(source, part, overwrite: true);
                 File.Move(part, target);
                 if (PictureKindLibrary.Recognise(new FileInfo(target), file).State == PictureKindFileState.Ready) copied.Add(file.Role);
@@ -55,14 +58,15 @@ public static class CheckpointFamilyLibrary
 
     /// <summary>The missing files of <paramref name="look"/> that <see cref="CopyShared"/> would copy instead of a download.</summary>
     public static IReadOnlyList<PictureFileRole> Copyable(FamilyLook look) => look.Root is not { } root ? []
-        : [.. look.Family.Shared.Where(f => look.ToGet.Contains(f.Role) && Source(root, look.Family, f) is not null).Select(f => f.Role)];
+        : [.. look.Family.Shared.Where(f => look.ToGet.Contains(f.Role) && Source(root, look.Family.Folder, f) is not null).Select(f => f.Role)];
 
     /// <summary>The same pinned file in another model's folder, or null.</summary>
-    private static string? Source(string imageRoot, CheckpointFamily family, PictureKindFile file)
+    internal static string? Source(string imageRoot, string own, PictureKindFile file)
     {
-        var holders = PictureKinds.All.SelectMany(k => k.Files.Select(f => (k.Folder, File: f)))
+        var holders = PictureKinds.Known.SelectMany(k => k.Files.Select(f => (k.Folder, File: f)))
             .Concat(AnimaFiles.Shared.Select(f => (AnimaFiles.Folder, File: f)))
-            .Concat(CheckpointFamilies.All.Where(f => f != family).SelectMany(o => o.Shared.Select(f => (o.Folder, File: f))));
+            .Concat(CheckpointFamilies.All.SelectMany(o => o.Shared.Select(f => (o.Folder, File: f))))
+            .Where(h => h.Folder != own);
         foreach (var (folder, held) in holders)
         {
             if (held.Sha256 != file.Sha256) continue;
@@ -76,10 +80,15 @@ public static class CheckpointFamilyLibrary
     /// Deletes the shared files: only their own names and what an unfinished download or copy left beside them. The folder
     /// goes only when it is empty afterwards. Null, or why a file could not be deleted.
     /// </summary>
-    public static string? Delete(string imageRoot, CheckpointFamily family)
+    public static string? Delete(string imageRoot, CheckpointFamily family) => Delete(imageRoot, family, family.Shared);
+
+    /// <summary>The same for the files a family needs only to change a picture (M45 step 5): its checkpoints go on drawing.</summary>
+    public static string? DeleteEditing(string imageRoot, CheckpointFamily family) => Delete(imageRoot, family, family.ForEditing?.Files ?? []);
+
+    private static string? Delete(string imageRoot, CheckpointFamily family, IReadOnlyList<PictureKindFile> files)
     {
         var folder = FolderOf(imageRoot, family);
-        foreach (var path in family.Shared.SelectMany(f => new[] { "", ".part", ".part.segments", ".copy" }.Select(end => Path.Combine(folder, f.FileName + end))))
+        foreach (var path in files.SelectMany(f => new[] { "", ".part", ".part.segments", ".copy" }.Select(end => Path.Combine(folder, f.FileName + end))))
         {
             try
             {

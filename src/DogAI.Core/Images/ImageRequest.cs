@@ -24,6 +24,7 @@ public enum ImagePrediction
 /// The engine is pointed at it only while every file in it is one DOG.ai lets it open.
 /// </param>
 /// <param name="TokenizerPath">The text encoder's word list, for a family that needs one given (M45: Moss); null for every other.</param>
+/// <param name="VisionPath">The part that lets the text encoder see pictures, for a model started to change one (M45: <see cref="EditWays"/>); null for every model that draws.</param>
 public sealed record ImageModel(
     string CheckpointPath,
     string? LoraFolder = null,
@@ -32,7 +33,8 @@ public sealed record ImageModel(
     string? UpscalerFolder = null,
     PictureModelKind Kind = PictureModelKind.Sdxl,
     string? TextEncoderPath = null,
-    string? TokenizerPath = null);
+    string? TokenizerPath = null,
+    string? VisionPath = null);
 
 /// <summary>A LoRA used for one picture.</summary>
 /// <param name="Path">The file, relative to <see cref="ImageModel.LoraFolder"/> (for example "style/ink.safetensors").</param>
