@@ -84,7 +84,7 @@ Target is .NET 9 because VS 2022 cannot target .NET 10 (the app itself is `net9.
 
 ## Rules that must hold
 
-- **No image creation (the owner, 2026-12-27) until the owner lifts it.** Never start the picture engine to draw, run a drawing trial or a smoke test that draws, or press **Generate** in an app check; the same for clips, in any session or agent. Say what stays unchecked.
+- **No image creation without the owner's yes for that session (the owner, 2026-12-27).** Lifted once, the same day, for the session that finishes M45 step 4 (Krea 2 and Moss measured and turned on); a later session asks first. When it is lifted: tame prompts with clothed adults or no people, never the old "girl" / "boy" ones, no pictures of these models sent to agents, contact sheets for the owner. Otherwise never start the picture engine to draw, run a drawing trial or a smoke test that draws, or press **Generate** in an app check; the same for clips, in any session or agent. Say what stays unchecked.
 - **Offline.** Never construct an `HttpClient` anywhere. Inject `HubHttp` from `DogAI.Hub`; it refuses unless `OnlineGate` is on and the host is on the allow-list in `OriginPolicy`. The gate is off by default and only the Models section may turn it on. Talking to the local engine on `127.0.0.1` will need its own loopback-only client in `DogAI.Engine`, not `HubHttp`.
 - **No external web resources.** No CDNs, web fonts or remote images. Bundle JS/CSS under `DogAI.UI/wwwroot`. The CSP in `src/DogAI.App/wwwroot/index.html` and the filter in `MainWindow.xaml.cs` block anything outside the app origin.
 - **Untrusted text.** Imported cards, documents and model output render with raw HTML disabled.
