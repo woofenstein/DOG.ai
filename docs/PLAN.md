@@ -2,6 +2,7 @@
 
 ## Status (updated 2026-12-27)
 
+- **M45 step 2, the editing trial, finished 2026-12-27 (no app code).** Results and steps 5a, 5b and 6 in detail: "M45 › Step 2: results". **The owner decided: build fast Qwen-Image-Edit-2511, FLUX.2 klein 4B, and Krea 2 with its General Edit and Identity Edit LoRAs.** Step 5 is two sessions now. **Next: step 5a.** It has to draw (a byte check against the trial, the memory lines), so it needs the owner’s yes for that session. Still open: the owner’s judgment of step 4’s contact sheets (`D:\dogai-b-data\m45s4\sheets`), a real download of the Krea 2 and Moss shared files, any other PC. Scratch kept: `D:\dogai-b-data\m45e` and the models in `D:\dogai-b-data\m45\models`, which step 5a needs.
 - **The hold on image creation (the owner, 2026-12-27) was lifted by the owner the same day for one session: the one that finishes M45 step 4** (measuring Krea 2 and Moss in the app, drawing from every place that draws, turning their screens on). The owner's terms: test prompts are tame and show clothed adults or no people; the old "girl" / "boy" prompts are never used again; these pictures are not sent to agents for reading; the owner gets contact sheets. **Lifted a second time the same day, by the owner's own prompt, for one more session: M45 step 2, the editing trial** (changing a picture by an instruction and putting its person into a new scene; the same terms, and every engine told how much of the card it may use, with the watchdog running). **Any other session asks the owner first.** Why there was a hold: M45's drawing trial reused old test prompts that said "girl" and "boy", Krea 2 drew nudity nobody had asked for, and the pictures sent to agents for reading were blocked for their content.
 - **M45 step 4, finished 2026-12-27: Krea 2 and Moss checkpoints are on.** Results: "M45 › Step 4: measured and turned on". `CheckpointFamilies.OnScreens` is true. The memory lines are measured in the app, every place that draws was drawn from, and 80 pictures of 20 prompts had none broken by Claude's count; **the owner's own judgment of the contact sheets is still open.** Next: step 2 (the editing trial), in its own session, after the owner's yes to draw.
   - **The PC crashed once during the measuring (11:18), and the test caused it:** another program held part of the card, Moss was left 16 GB, and the engine, which can't see other programs, filled the card until the graphics driver took Windows down. Nothing was lost. Since then DOG.ai always tells the engine how much of the card it may use for these models, and `CLAUDE.md` has a rule for tests.
@@ -1724,10 +1725,11 @@ Possible later additions, not planned: **bring the user guide up to date** (the 
 | # | Step | Model / effort |
 |---|---|---|
 | 1 | **Trial: drawing** (no app code). Stopped by the owner 2026-12-27, part done | Opus 5.6, high |
-| 2 | **Trial: editing** (no app code). Not started; on hold | Opus 5.6, high |
+| 2 | **Trial: editing** (no app code). Done 2026-12-27 | Opus 5.6, high |
 | 3 | **Core, storage and engine**. Done 2026-12-27, without drawing | Opus 5.6, high |
 | 4 | **Screens: drawing**. Done 2026-12-27: built, measured in the app, turned on | Opus 5.6, medium |
-| 5 | **Editing**. Waits for step 2 | Opus 5.6, high |
+| 5a | **Editing: Core, storage and engine** (no screen). Next | Opus 5.6, high |
+| 5b | **Editing: the Edit tab** | Opus 5.6, medium |
 | 6 | **Finish** | Opus 5.6, medium |
 
 ### Step 1: results (2026-12-27; stopped by the owner)
@@ -1747,6 +1749,76 @@ The four checkpoints are called K-fp8, K-bf16 (Krea 2), M-base and M-flex (Moss)
 - **Rating:** Krea 2 drew explicit nudity nobody asked for in 1 of 60 clothed story pictures (about half of them were read), beside a man who looked young, and a topless elf on a LoRA sheet. At guidance 1 negative words do nothing, so **a rating can't be held for Krea 2, nor for Moss at guidance 1**; the app must say so beside them.
 
 **Not done:** the count of broken pictures, the owner's judgment of any sheet, the memory runs (beside a chat model, beside another program, short of RAM), whether these models draw better from the planner's sentences or from another form, K-bf16's seed check, Moss at ×2.
+
+### Step 2: results (2026-12-27)
+
+**The verdict (the owner): build three ways to edit: fast Qwen-Image-Edit-2511 (4 steps), FLUX.2 klein 4B, and Krea 2 with its editing LoRAs (General Edit, and "the identity edit LoRA should be available to choose from for Krea 2, as well").** klein 9B, Qwen-Image-Edit at 20 steps, Qwen Image 2.1 and Moss are not built for editing. The owner judged unnamed sheets twice ("All looks good", "All good"): every way shown was good enough.
+
+**How it was counted.** Criteria written first (`D:\dogai-b-data\m45e\criteria.md`). E: 20 edits of 10 pictures (photo-like ones DOG.ai drew, drawings, a dog-like baker, a sign, a dog photograph). P: 5 people × 4 new scenes. The same pictures, words and seeds for every way; Claude scored sheets with the names shuffled per sheet and opened the keys afterwards. The bar: 15 of 20, at most 90 s once loaded, the same bytes from the same seed. The scores are one reader's.
+
+| Way | Edits right | Same person in a new scene (scene right too) | Two pictures (of 4) | Seconds once loaded | Card, peak |
+|---|---|---|---|---|---|
+| **Qwen-Image-Edit-2511 Q6_K, 4-step LoRA, guidance 1** | 20 | 20 (20) | 4 | 14 (two pictures 13 to 23) | 22.4 GB |
+| FLUX.2 klein 9B | 19 | 19 (19) | 4 | 8 | 22.5 GB |
+| **FLUX.2 klein 4B** | 18 | 17 (17) | 3 | 4 | 12.2 GB |
+| Qwen-Image-Edit-2511, 20 steps, guidance 2.5 | 18 | 18 (18) | 4 | 88 (two pictures up to 144) | 22.7 GB |
+| **Krea 2 FP8 + General Edit V2** | 16 | 11 (8) | 0 | 19 | 22.2 GB |
+| Qwen Image 2.1, guidance 6 | 14 | 18 (18) | 4 | 21 | 22.6 GB |
+| Krea 2 FP8 + Identity Edit 1.1 | 14 | 13 (7) | 1 | 19 | 22.2 GB |
+| **Krea 2 FP8 + Identity Edit V2** | not counted | 12 (5) | 0 (1 with `ref_index_mode` "fixed") | 19 | 22.2 GB |
+| Moss (quick file) + armV5 | 10 | failed in the probe | not tried | 58 | 20.1 GB |
+
+- **The same seed gives the same bytes** for every way, across two engine lives (4 to 6 pictures each).
+- **Krea 2's identity LoRA is below the bar and is built because the owner asked.** All its lost people were drawn ones: 8 of 8 from the photo-like pictures stayed the same person. **Naming the picture's style first keeps a drawing a drawing** ("An anime illustration with clean line art… Show this woman…"): 6 of 6 tried, with V2 and with 1.1, where without it 3 (V2) and 2 (1.1) of the same six people came back as photographs, and more of the backgrounds. Clothes and things held still come along (the cloak, the lantern, the bread), and V2 often keeps the old place. DOG.ai adds no words to a Krea 2 prompt (the owner), so the Edit tab says it in a help line.
+- **V2 works in the pinned engine only through a script of DOG.ai's own** (built on the engine's `krea2-turbo-identity-edit.dgl`, which its newest pages have for version 1.1). The plain request (`ref_images`) makes the change but redraws the whole picture. The missing `ref_boost` hardly matters: the picture given twice changed next to nothing and took half again as long.
+- **Editing an edit** (five in a row on two pictures): every way still follows the fifth instruction and keeps the person. From the third or fourth on it shows: klein's colors get harder, Krea 2's get grainier and duller; Qwen-Image-Edit wears least (hardly visible at the fifth). The Edit tab says so after the third.
+- **Typical slips:** klein 4B left a lantern beside the book that replaced it and drew hard, dark night pictures; Krea 2 General Edit hardly did winter and watercolor, did night and rain half, and kept everything else in all 20. klein 9B and Moss drew two cats for one.
+- **Memory** (engine alone, other limits told: `--max-vram`): **the same bytes at every limit tried**, and hardly slower. klein 4B at 20, 9, 6 and 4 GB: 3.2 to 4.6 s, the card at 12.9 down to 6.8 GB. Krea 2 at 12 and 9 GB: 21 to 22 s, the card at 15.1 and 11.8 GB. Fast Qwen-Image-Edit at 12, 9 and 7 GB: 15 to 18 s, the card at 15.0, 11.8 and 9.4 GB. The engine takes the limit and about 3 GB. No limit was found at which one fails. Lowest free commit seen with about 58 GB free at rest: 18.6 GB for Qwen-Image-Edit, 29.6 GB for Krea 2, 42.4 GB for klein 4B, so they take about 40, 28 and 16 GB of it.
+- **No picture failed** (about 520 drawn). The engine was always told a limit (20.3 GB at most); the card never read over 22.9 GB and Windows never had under 17.7 GB to commit. **The watchdog was not running any more when the last run ended,** and when it stopped is not known: start it in the same script as the run and check that it is alive.
+- **Not done:** nothing was drawn in the app; no PC other than this one; the owner's BF16 Krea 2 file and the makers' Turbo and Raw were not tried for editing; no photograph of a real person was used.
+
+### Steps 5 and 6, planned in detail (after the editing trial)
+
+Step 5 is two sessions: a new model, a script, a migration and a new tab are more than one holds.
+
+**What the Edit tab offers:**
+
+| Model | Change this picture | Put this person in a new scene | Second picture (the scene) | LoRA |
+|---|---|---|---|---|
+| Qwen-Image-Edit-2511 | yes | yes | yes | none to choose (its speed LoRA is part of it) |
+| FLUX.2 klein 4B | yes | yes | yes | none |
+| Krea 2 (a checkpoint of the owner's) | with a LoRA whose **Used for** says so | with a LoRA whose **Used for** says so | no (0 of 4) | exactly one editing LoRA |
+
+#### Step 5a: Core, storage and engine (no screen; Opus 5.6, high)
+
+1. **`EditRequest`** (Core/Images), beside `ImageRequest`, not a field on it: the instruction, one or two source pictures as bytes, the task (`Change`, `NewScene`), width, height, seed, the way, and for Krea 2 the checkpoint and its LoRA with a strength. `Problems()` in words. **Create, stories, chats, portraits and the test picture keep `ImageRequest`, which has no place for a picture:** a test reads that, and their bodies stay byte for byte.
+2. **Source pictures.** The page makes them, as for a chat picture (`attach.js`; Core opens no foreign file): a PNG or a JPEG without metadata, checked by structure, at most 4,096 px a side. **Size of the result:** the picture's own shape at about a megapixel (what the trial used: 960 × 640 to 1216 × 832), both sides multiples of 16 (32 for klein: check in the engine's page), never cut. A new scene takes Tall, Square or Wide at Normal.
+3. **`EditWays`** (a table, as `PictureKinds` is): each way's files, start switches, sampling, tasks, memory lines and license.
+   - **Qwen-Image-Edit-2511:** a kind of its own (`PictureModelKind.QwenImageEdit`, added last; folder `image\qwen-image-edit`), not in `PictureKinds.All`, so nothing else offers it. Files, all Apache 2.0: `unsloth/Qwen-Image-Edit-2511-GGUF` `qwen-image-edit-2511-Q6_K.gguf` (17,947,757,152 bytes, `5107c54a…84d8fd`); `mradermacher/Qwen2.5-VL-7B-Instruct-GGUF` `Qwen2.5-VL-7B-Instruct.mmproj-f16.gguf` (1,354,162,912, `2f9b4952…cc46926`); `lightx2v/Qwen-Image-Edit-2511-Lightning` `Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors` (849,608,296, `22226e8d…3a904f`); the text encoder and the VAE are Qwen-Image-2512's pinned files. **20.2 GB when Qwen-Image-2512 is here, 28.5 GB when not:** copy the shared two from `image\qwen-image` when they are there, as Anima's VAE is. Full checksums: `D:\dogai-b-data\m45e\sha.txt` and the plan's scratch `m45\fetch2.sh`; pin them from the published listing.
+   - Its start: `--diffusion-model`, `--llm`, `--llm_vision <mmproj>`, `--vae`, `--model-args qwen_image_zero_cond_t=true` (its page asks for it; not tried without), `--lora-model-dir <its folder>`, `--lora-apply-mode forward`, `--max-vram`. Its request: Euler, 4 steps, guidance 1, flow shift 3, `lora` its speed LoRA at 1.0, `ref_images`. **Told apart by one tensor:** the edit model has `__index_timestep_zero__`, Qwen-Image-2512 has not (both say `qwen_image`; everything else is named the same). So Qwen-Image-2512's sign must refuse a file with that tensor, or an edit model dropped into its folder passes for it.
+   - **klein 4B:** the files, switches and sampling DOG.ai has (`PictureKinds.Flux2Klein4B`), with `ref_images` in the body. Nothing to download when it is installed.
+   - **Krea 2:** the checkpoint and shared files of the family, plus **one more shared file for editing only**: `Qwen/Qwen3-VL-4B-Instruct-GGUF` `mmproj-Qwen3VL-4B-Instruct-F16.gguf` (836,180,256 bytes, `256f3a43…985331`, Apache 2.0). It must not make a checkpoint "waiting" in Create: a separate, optional entry (`CheckpointFamily.ForEditing`) with its own download.
+4. **The request** is `SdApi.EditBody`: the plain body (`/sdcpp/v1/img_gen`) with `ref_images` (base64 of the bytes, no address, no path) last, for Qwen and klein. **For Krea 2 `EditScript`** (Engine/Images, after `SoundScript`): paths as literals, pictures and words as inputs, `metadata = ""`, never `--autodl`, never an `Origin` header; references resized to the result's size through the VAE, a second copy at 768 px for the text encoder's eyes, `<image:subject>` before the words, `ref_index_mode = "increase"`, `force_ref_timestep_zero = false`, `simple` scheduler, 8 steps, guidance 1, the LoRA `forward`. The trial's script is `D:\dogai-b-data\m45e\runs\c-KG\script.dgl`: **port it and draw e05, e07 and p-man-ridge again byte for byte** before anything else is built on it. Every body, script and start list is pinned whole.
+5. **The card.** Every way fills the card as Krea 2 does (`CardCoordinator`: chat model set aside, guests off, the door closed) and **is always told a limit** (free less 3 GB, 20 GB at most). Lines measured in the app at their edges, with the watchdog, never by a holder that overfills: start from the trial's figures above. klein 4B may keep its own lower line.
+6. **Used for** on a LoRA: `LoraNote.UsedFor` (`Drawing`, `ChangingAPicture`, `PersonInANewScene`; null = guessed from whole words in the name: "identity" is a person in a new scene, "edit" changing a picture). An editing LoRA is offered in the Edit tab only, never in Create's finder, the Looks box, a checkpoint's style LoRAs or the test picture. A test pins that starring, naming or marking a LoRA still changes no request.
+7. **Storage: a kept edit is a `Pictures` row with the pictures it came from** in a table of its own, `PictureSources` (picture id, position, task, bytes; one or two rows; removed by a trigger on `Pictures`, as `Letterings` is). So `Pictures` needs only small new columns (`EditTask`, null for a drawn picture), and **no rebuild if they are read before `Image`**: check with SQLite's column order as `PicturePreviews` explains; if they must stand before `Image`, rebuild and create every trigger again, `Letterings_picture_ad` too. Lists never read the sources. A backup, the lock and removed data work as for a picture (tests). Make one like this and **Same seed** draw the same bytes.
+8. **Tests:** bodies, script, start lists, the "no input picture elsewhere" test, the table and its trigger, an upgrade from today's schema plain and locked, recognition from made-up headers, the coordinator with fakes. One real-engine test per way, run only with the owner's yes to draw.
+
+**Done when:** all tests pass, the three ways draw the trial's pictures again through DOG.ai's own code byte for byte, and the memory lines are measured.
+
+#### Step 5b: The Edit tab (Opus 5.6, medium)
+
+1. **Images: Create | Edit | Saved pictures** (`images/edit`; `ImagesPanels.Tabs`, `QuickJump`). One page still, so a picture being made goes on when the tab changes.
+2. **The tab:** **Before** and **After** side by side (one above the other below 760 px); **Choose a picture…** (a file, a saved picture, the try shown in Create); the instruction box; **Generate**, **Cancel**. The side panel: **What to do** (Change this picture / Put this person in a new scene), **Model** (the three, a missing one with its link to **Models › Get models › Pictures**), **LoRA** (Krea 2 only, by **Used for**), **Second picture** (not for Krea 2), **Shape** (new scene only), **Seed**. The strip of tries, **Save**, **Save as a file…**, **Edit this one again** (its result becomes Before; after the third in a row a line says colors get harder).
+3. **Help lines,** natural and short (`docs/wording.md`): for a new scene with Krea 2, "Start with the picture's style, such as "An anime illustration", or a drawn person may become a photograph." and that clothes may come along; examples of instructions as placeholders. DOG.ai adds no words itself, and shows no license line for Krea 2 (both the owner's).
+4. **Edit…** beside **Animate…** in its five places (`AnimateButton`'s twin over the same picture sources), and in **Saved pictures**. Lettering is not baked in: the clean picture goes.
+5. **Models:** **Get models › Pictures** has Qwen-Image-Edit-2511 as a download of its own and "For editing" under Krea 2 with the vision part; **Installed** lists and deletes both; a LoRA's **Settings** has **Used for**.
+6. **Saved pictures:** an edit shows its instruction and the picture it came from; **Make one like this** goes to the Edit tab.
+7. Looked at in Workbench dark at 1,400 and 700 px, every state; each way drawn from the app; guide and tour changes logged.
+
+#### Step 6: Finish (Opus 5.6, medium)
+
+Recorded requests compared with M44's build (every other picture and clip byte for byte the same; no `ref_images` outside the Edit tab); the leak check with source pictures (chosen and dropped, used and not saved, saved, saved and removed; plain and locked); the upgrade, plain and locked; `CLAUDE.md`'s short map; a real download of the Krea 2 and Moss shared files and of the editing files, with the owner's yes.
 
 ### Step 3: results (2026-12-27)
 

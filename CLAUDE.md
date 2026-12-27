@@ -84,7 +84,7 @@ Target is .NET 9 because VS 2022 cannot target .NET 10 (the app itself is `net9.
 
 ## Rules that must hold
 
-- **No image creation without the owner's yes for that session (the owner, 2026-12-27).** Lifted twice, the same day, each time for one session: the one that finished M45 step 4 (Krea 2 and Moss measured and turned on) and the one that does M45 step 2 (the editing trial); a later session asks first. When it is lifted: tame prompts with clothed adults or no people, never the old "girl" / "boy" ones, no pictures of these models sent to agents, contact sheets for the owner. Otherwise never start the picture engine to draw, run a drawing trial or a smoke test that draws, or press **Generate** in an app check; the same for clips, in any session or agent. Say what stays unchecked.
+- **No image creation without the owner's yes for that session (the owner, 2026-12-27).** Lifted twice, the same day, each time for one session, and both are over: the one that finished M45 step 4 (Krea 2 and Moss measured and turned on) and the one that did M45 step 2 (the editing trial). A later session asks first. When it is lifted: tame prompts with clothed adults or no people, never the old "girl" / "boy" ones, no pictures of these models sent to agents, contact sheets for the owner. Otherwise never start the picture engine to draw, run a drawing trial or a smoke test that draws, or press **Generate** in an app check; the same for clips, in any session or agent. Say what stays unchecked.
 - **Never overfill the graphics card in a test (2026-12-27: it crashed the PC).** A measuring run left Moss 16 GB of the card beside a holder; the engine can't see the holder, filled the card to 24 GB, the PC stalled for up to 33 s at a time and the NVIDIA driver took Windows down (stop 0x116, `0xC000009A`). Find an edge from above and stop at the first slowdown; a run with a holder has a watchdog that ends the engine (`D:\dogai-b-data\m45s4\watchdog.ps1`: card readings over 3 s, the card over 24,000 MiB, under 4 GiB left to commit).
 - **Offline.** Never construct an `HttpClient` anywhere. Inject `HubHttp` from `DogAI.Hub`; it refuses unless `OnlineGate` is on and the host is on the allow-list in `OriginPolicy`. The gate is off by default and only the Models section may turn it on. Talking to the local engine on `127.0.0.1` will need its own loopback-only client in `DogAI.Engine`, not `HubHttp`.
 - **No external web resources.** No CDNs, web fonts or remote images. Bundle JS/CSS under `DogAI.UI/wwwroot`. The CSP in `src/DogAI.App/wwwroot/index.html` and the filter in `MainWindow.xaml.cs` block anything outside the app origin.
@@ -1457,6 +1457,17 @@ What was seen is in `docs/PLAN.md` ("M45 › Step 4: results", "Step 4: measured
 - **LoRAs in use per kind:** `ImagesMemory.For(…, kind)` / `SaveAsync(…, kind:)`; the document keeps `Loras`, `AnimaLoras` and `FamilyLoras` (by family id), read and written only through `LorasOf` / `SetLoras`.
 - **The shared files' row** is `FamilyShared.razor` (AnimaShared's twin; ids `krea2-shared…`, `moss-here…`), its words `FamilyWords` (every figure from the family's entry). `CheckpointFamilyLibrary.Copyable(look)` says what a copy brings; a copy alone needs no connection.
 - **A size said on screen** for a larger picture is `ImageRequest.SizeWith(kind)` (exact for these families); `LargestPass` and `DecodesInTiles` go by the rounded size and are part of what is sent: leave them.
+
+## Editing a picture: what the trial taught (M45 step 2; no app code)
+
+The verdict, the counts and steps 5a, 5b and 6 in detail are in `docs/PLAN.md` ("M45 › Step 2: results").
+
+- **Built next (the owner, 2026-12-27):** fast Qwen-Image-Edit-2511, FLUX.2 klein 4B, and Krea 2 with its General Edit and Identity Edit LoRAs. Not Moss, klein 9B, Qwen Image 2.1 or Qwen-Image-Edit at 20 steps.
+- **Qwen and klein edit through the plain request** (`img_gen` with `ref_images`, base64). Qwen-Image-Edit needs `--llm_vision` and `--model-args qwen_image_zero_cond_t=true`; its file is told from Qwen-Image-2512's by the tensor `__index_timestep_zero__` alone.
+- **Krea 2's editing LoRAs need a script** (`dgl/jobs`): the picture resized to the result's size and `force_ref_timestep_zero = false`. The plain request redraws the whole picture. The script that was counted is `D:\dogai-b-data\m45e\runs\c-KG\script.dgl`; its text encoder needs the vision part too.
+- **A drawn person comes out of Krea 2 as a photograph unless the instruction starts with the style** ("An anime illustration with clean line art… Show this woman…"). DOG.ai adds no words, so the screen says it.
+- **`--max-vram` changes no byte** of an edit, from 20 GB down to 4 (klein 4B), 9 (Krea 2) and 7 (Qwen-Image-Edit); the engine takes the limit and about 3 GB.
+- **Scratch:** `D:\dogai-b-data\m45e`: `tools\edit.py <way> <jobs.json> <run>` (one engine life, env `MAXV`), `q.sh`, `blind.py` (names shuffled per sheet, the key in `keys`), `tally.py`, `rep.py` (the same bytes?), `owner2.py` (sheets for the owner), `criteria.md`. A background watchdog can end unnoticed (it did here): check that it is alive before each run.
 
 ## More memory: how the trial measured (M24 step 1; no app code)
 
