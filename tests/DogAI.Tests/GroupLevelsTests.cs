@@ -206,4 +206,21 @@ public class GroupLevelsTests
                 Assert.Contains("ChangedMark.", m.Groups[1].Value);
         }
     }
+
+    /// <summary>
+    /// Words kept for screen readers only are placed absolutely. Without an anchor in the row they belong to, they are laid
+    /// out against the page itself, below the scrolling side panel's edge, and the whole window gets a second scroll bar.
+    /// </summary>
+    [Fact]
+    public void Words_for_screen_readers_only_are_anchored_in_their_own_row()
+    {
+        var rules = RulesAfterTokens(AfterTokens(Css)).ToList();
+        var hidden = rules.Where(r => r.Body.Contains("position: absolute") && r.Body.Contains("width: 1px")).Select(r => r.Selector).ToList();
+        Assert.NotEmpty(hidden);
+        foreach (var selector in hidden)
+        {
+            var row = selector[..selector.LastIndexOf('>')].Trim();
+            Assert.True(rules.Any(r => r.Selector == row && r.Body.Contains("position: relative")), $"{row} has to be position: relative, or {selector} scrolls the page.");
+        }
+    }
 }
