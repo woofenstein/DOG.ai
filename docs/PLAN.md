@@ -2,6 +2,8 @@
 
 ## Status (updated 2026-12-28)
 
+- **M45 step 6, Finish, done 2026-12-28. M45 is complete.** Results: "M45 › Step 6: results". The engines are sent what they were sent before M45, and an input picture only from the Edit tab; nothing of a source picture stays on the disk but with a saved edit; folders from before open as they were, plain and locked; the real downloads work. One old fault found and fixed (**Saved pictures** called a model gone while DOG.ai was still reading which are here), and the test that hung now and then. Still open: the owner's judgment of the contact sheets (`D:\dogai-b-data\m45s4\sheets`, `m45s5\sheets`, `m45edit\sheets`, `m45fin\sheets`). **Next: nothing is planned after M45.** The guide has lines waiting ("Guide changes waiting").
+  - *Guide:* not changed, and nothing to add: no screen looks different. *The owner's folders:* `D:\dogai-additionals` and `D:\DOG.ai` not used; nothing of the owner's is in the repo. *Scratch:* `D:\dogai-b-data\m45fin`.
 - **M45 step 5b, the Edit tab, finished 2026-12-28.** Results: "M45 › Step 5b: results". Images has Create | Edit | Saved pictures, **Edit…** stands beside **Animate…** everywhere, Models has the editing downloads, deletes and **Used for**, and each of the three ways was drawn from the app. **Next: step 6, Finish.** It draws and downloads, so it needs the owner's yes for both. Still open: the owner's judgment of this step's contact sheets (`D:\dogai-b-data\m45edit\sheets`), of step 4's (`D:\dogai-b-data\m45s4\sheets`) and of step 5a's (`D:\dogai-b-data\m45s5\sheets`); a real download of the Krea 2, Moss and editing files; any other PC.
   - *Guide:* not changed but for the `covers:` and `sources:` lines of `images.md` (needed by `GuideTests`); a line added under "Guide changes waiting". *The owner's folders:* `D:\dogai-additionals` and `D:\DOG.ai` not used; nothing of the owner's is in the repo. Nothing downloaded. *Scratch:* `D:\dogai-b-data\m45edit`.
 - **M45 step 5a, editing a picture in Core, storage and engine, finished 2026-12-27 (no screen).** Results: "M45 › Step 5a: results". The three ways (fast Qwen-Image-Edit-2511, FLUX.2 klein 4B, Krea 2 with its editing LoRAs) draw the trial's pictures again byte for byte through DOG.ai's own code, a kept edit keeps the pictures it was made from, and the memory lines are measured. **Next: step 5b, the Edit tab.** It draws (each way from the app), so it needs the owner's yes for that session. Still open: the owner's judgment of step 4's contact sheets (`D:\dogai-b-data\m45s4\sheets`) and of this step's two (`D:\dogai-b-data\m45s5\sheets`), a real download of the Krea 2 and Moss shared files and of the editing files, any other PC.
@@ -1736,7 +1738,7 @@ Possible later additions, not planned: **bring the user guide up to date** (the 
 | 4 | **Screens: drawing**. Done 2026-12-27: built, measured in the app, turned on | Opus 5.6, medium |
 | 5a | **Editing: Core, storage and engine** (no screen). Done 2026-12-27 | Opus 5.6, high |
 | 5b | **Editing: the Edit tab**. Done 2026-12-28 | Opus 5.6, medium |
-| 6 | **Finish**. Next | Opus 5.6, medium |
+| 6 | **Finish**. Done 2026-12-28 | Opus 5.6, medium |
 
 ### Step 1: results (2026-12-27; stopped by the owner)
 
@@ -1825,6 +1827,39 @@ Step 5 is two sessions: a new model, a script, a migration and a new tab are mor
 #### Step 6: Finish (Opus 5.6, medium)
 
 Recorded requests compared with M44's build (every other picture and clip byte for byte the same; no `ref_images` outside the Edit tab); the leak check with source pictures (chosen and dropped, used and not saved, saved, saved and removed; plain and locked); the upgrade, plain and locked; `CLAUDE.md`'s short map; a real download of the Krea 2 and Moss shared files and of the editing files, with the owner's yes.
+
+### Step 6: results (2026-12-28)
+
+**What the engines are sent is as before M45.** The last build before it (`5bcb9a9`) and this one went through the same steps, and all 45 requests of the common part match, start lists too: 36 byte for byte, and 9 but for the seed, which is new each time there (a planned picture or a test picture). They were: **Create** with SDXL (a LoRA, the hires fix, two at once, **Upscale…**), Anima and the five word-writing models; the test picture; the picture maker in a story, a character chat, a group chat, General and a portrait; **Write for me…** from words and from a picture; a Looks draft; and clips of all three video models, from a sentence and from a first frame, one with sound. **An input picture went out with every edit and with nothing else**, also when Create drew with the same model straight after an edit. No picture body holds an address, or a path but Krea 2's script (its files). A Krea 2 or Moss prompt goes out as it was typed or planned.
+
+It was recorded before the one-page fix below, with a small program in place of both engines, which answers at once and writes down what it is asked, so nothing was drawn and the card wasn't used (`CLAUDE.md`, the short map of M45).
+
+**The leak check, plain and locked** (real engine; made-up words and file names):
+
+| What happened to the picture | Plain | Locked |
+|---|---|---|
+| Chosen and dropped (as the first or the second picture) | nothing left | nothing left |
+| Used, not saved (all three models); an edit canceled | nothing left | nothing left |
+| Saved | the picture, its source and the words, in `DOG.ai.db` only | nothing readable |
+| Saved (two pictures), then removed | nothing left | nothing left |
+
+- **A saved edit keeps its source even when that picture was never saved itself** (a picture from Create, not saved, then edited and the edit saved). It has to, or **Create another like this** couldn't make it again. It goes when the edit is removed.
+- The names of the chosen files are nowhere on the disk.
+
+**The upgrade, plain and locked:** the old build saved an SDXL picture with a LoRA and text over it, one with the hires fix, an Anima picture, a FLUX.2 klein 4B picture and a story picture. This build opened the folder, showed all of them with the text in place, and made each again with **Same seed**: the same picture every time. Then it edited one of the old pictures and saved the edit.
+
+**The real downloads** (the owner's yes, 43.8 GB): the Krea 2 and Moss shared files, Krea 2's part for editing and all five Qwen-Image-Edit-2511 files, through their own **Download** buttons, in about 11 minutes. Each was checked against its checksum and shown as ready in **Installed › Pictures**. The copies were deleted afterwards. FLUX.2 klein 4B dates from M33 and wasn't downloaded.
+
+**Found and fixed:**
+
+- **Saved pictures said a model was gone when it wasn't.** Right after a start, DOG.ai takes some seconds to read which models are here. **Create another like this** or **Write a prompt from it…** pressed before that said the model's files, or the checkpoint, weren't on this PC anymore. It isn't new (M33 and before). They wait for the reading now.
+- **The test that hung now and then has a name:** `A_guest_in_use_finishes_what_it_is_doing…` let the clip go on before it said the clip was to be held, so on a busy PC it waited for ever. That was a fault of the test, not of DOG.ai.
+
+**Also seen in the app:** **Edit…** on a picture in General, a character chat and a group chat puts that very picture on the Edit tab.
+
+*Checked:* the build and every test (2,740, in eight parts at once).
+
+**Not checked:** any other PC; Qwen-Image-Edit beside another program with less than 11.9 GB of the card free; the 46 GB line for editing with a checkpoint over 20 GB; a backup restored with a saved edit in the app (tests only).
 
 ### Step 5b: results (2026-12-28)
 

@@ -621,6 +621,19 @@ else
         // A star, a name or "used lately" changed (the finder listens for itself; the rows in use are this page's).
         Catalog.LoraNotesChanged += Refresh;
         _engine = PictureLocator.Find();
+        _loading = LoadAsync();
+        await _loading;
+        _ready = true;
+    }
+
+    /// <summary>
+    /// The page's first look at what is on this PC. Saved pictures shows before it has ended (hashing a VAE takes seconds
+    /// after a start), so what a saved picture's buttons do with a model waits for it: asked sooner, every model looked gone.
+    /// </summary>
+    private Task _loading = Task.CompletedTask;
+
+    private async Task LoadAsync()
+    {
         _root = (await SettingsStore.LoadAsync()).ImageFolder();
         if (_root is { } root)
         {
@@ -640,7 +653,6 @@ else
             if ((checkpoint ?? Memory.CheckpointAmong(paths, Catalog, _choices.KindOf)) is { } first) Use(_checkpoints.First(c => c.RelativePath == first), start: kind is null);
             if (kind is not null) UseKind(kind);
         }
-        _ready = true;
     }
 
     private IEnumerable<ImageFile> Files(ImageFileKind kind) => _files.Where(f => f.Usable && f.Kind == kind);
@@ -927,6 +939,7 @@ else
     /// </summary>
     private async Task<string?> WriteFromKeptAsync(Picture picture)
     {
+        await _loading;
         if (Missing() is { } missing) return "**Write for me** is on the **Create** tab, which can’t be used now. " + missing;
         if (picture.Image is not { } image) return "That picture isn’t there anymore.";
         byte[]? bytes;
@@ -1226,6 +1239,7 @@ else
     /// </summary>
     private async Task<string?> LikeFromKeptAsync(Picture picture)
     {
+        await _loading;
         // An edit goes back to the Edit tab with the pictures it was made from (M45 step 5b): its words are an instruction, no prompt.
         if (picture.EditTask is not null) return await LikeEditAsync(picture);
         if (Session.IsDrawing) return "A picture is being generated on the **Create** tab. Wait for it, or cancel it there.";

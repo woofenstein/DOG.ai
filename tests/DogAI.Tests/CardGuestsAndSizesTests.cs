@@ -291,9 +291,11 @@ public sealed class CardGuestsAndSizesTests : IDisposable
         Assert.True(rig.Search.HoldsMemory);
         Assert.Contains(progress.Items, p => p.Stage == VideoStages.MakingRoom);
 
-        rig.Search.Working.SetResult();
+        // Held before the batch ends: the clip goes on at once on another thread, and one made before it was to be held
+        // never says it is, so the test waited for ever on a busy PC (M45 step 6).
         rig.Video.Hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        await rig.Video.Held.Task;
+        rig.Search.Working.SetResult();
+        await rig.Video.HeldOr(making);
 
         // It left, and the clip has the whole card: no plan, previews as asked.
         Assert.Equal("rest step-off make", rig.Order());

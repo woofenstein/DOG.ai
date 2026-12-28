@@ -141,6 +141,16 @@ public class EditTabTests
     }
 
     [Fact]
+    public void Saved_pictures_waits_for_the_pages_first_look_before_it_calls_a_model_gone()
+    {
+        // The tab shows while the page still reads which models are here: a press before that said a model's files, or a
+        // checkpoint, weren't on this PC anymore (seen in the app right after a start, M45 step 6).
+        var page = Src("DogAI.UI", "Pages", "ImagesMake.razor").ReplaceLineEndings("\n");
+        foreach (var method in new[] { "LikeFromKeptAsync", "WriteFromKeptAsync" })
+            Assert.Contains($"Task<string?> {method}(Picture picture)\n    {{\n        await _loading;\n", page);
+    }
+
+    [Fact]
     public async Task The_choices_are_remembered_and_nothing_typed_or_chosen_as_a_picture_is()
     {
         var store = new MemoryDocumentStore();
