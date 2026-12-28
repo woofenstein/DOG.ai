@@ -12,7 +12,8 @@ Drawing requires the picture engine and a checkpoint (the model that draws). Whe
 
 ![The Create tab, holding a saved picture's prompt and settings, with a LoRA in use](img/images/images-make.png)
 
-1. **Create** draws; **Saved pictures** holds the pictures you saved.
+1. **Create** draws, **Edit** changes a picture you already have (see [below](#edit-a-picture)), and **Saved pictures**
+   holds the pictures you saved.
 2. This is the checkpoint pictures are drawn with. Choosing another one here changes nothing elsewhere in DOG.ai.
 3. **Prompt** is what to draw, and **Negative** is what to keep out. Most checkpoints DOG.ai recommends read tags
    separated by commas ("scenery, harbor, sunrise"). The checkpoint’s own quality words go at the start or the end.
@@ -48,8 +49,8 @@ Every setting is in the side panel, each part folding open and shut:
 - **Pictures per run:** up to 8, drawn one after another.
 
 The picture above shows the Create tab after **Create another like this** on a saved picture. The boxes and the side panel hold
-that picture’s prompt and settings, its seed too, so **Generate** would give the same picture. Then a LoRA was taken from
-the find box (7), so **Generate** would now draw it with that LoRA. The LoRAs in the guide’s pictures are made up.
+that picture’s prompt and settings, with a new seed, so **Generate** makes a picture like it. For the same picture, press
+**Same seed** first. Then a LoRA was taken from the find box (7), so **Generate** would now draw it with that LoRA. The LoRAs in the guide’s pictures are made up.
 "Saltmere watercolour" is its own name, given in Models, with the file name small under it, and the star makes it a
 favorite. Under the find box are the group "Detail", shut, and "All", where "Made for Pony" marks a LoRA made for
 another family than this checkpoint’s.
@@ -70,11 +71,14 @@ Each picture goes into the strip (1), and you can click one to see it again. Und
 number, size, seed, sampler and how long it took), and:
 
 2. **Save** saves it inside DOG.ai, under **Saved pictures**. Pictures you don’t save are gone when DOG.ai closes.
-3. **Reuse settings** puts that picture's prompt, checkpoint and settings back, seed included.
+3. **Reuse settings** puts that picture's prompt, checkpoint and settings back, with a new seed. **Same seed** under
+   **Seed** then brings its own seed back.
 4. **Upscale…** makes a larger picture from it (see below).
 5. **Animate…** starts a short video clip from it (see [Video](video.md)). It shows only when a video model is
    installed.
 6. **Export…** saves it as a WebP picture.
+
+**Edit…** opens the picture on the **Edit** tab. It shows only when a model that can edit pictures is installed.
 
 ## The helpers
 
@@ -109,6 +113,18 @@ Each saved prompt has **Replace** (put it in the boxes in place of what you type
 Its **⋯** menu has **Edit…**, **Delete…** and **Start with this**. A prompt marked that way fills the boxes whenever
 DOG.ai starts. With none marked, they start with the checkpoint’s own quality words and negative prompt.
 
+## Krea 2 and Moss checkpoints
+
+DOG.ai also draws with Krea 2 and Moss checkpoints you add yourself (see [Models](models.md#picture-models)). They are
+listed under **Checkpoint** like any other, and a few things are different:
+
+- They read plain sentences, so **Check tags** is off. **Write for me…** writes sentences for them.
+- **VAE** and clip skip aren't shown, because these checkpoints have their own.
+- Only LoRAs made for the same family are listed. A Krea 2 LoRA made for editing is listed on the **Edit** tab instead,
+  and nowhere else.
+- The hires fix and **Regenerate larger** make a Moss picture at most 1.5 times larger.
+- They take most of the graphics card, so DOG.ai sets the chat model aside for each picture.
+
 ## Models that write words
 
 Most checkpoints draw from tags and can't spell. A few picture models read sentences and can write words into the
@@ -129,6 +145,42 @@ When you pick one, the page changes:
 - **Write for me…** writes sentences for them.
 
 Models that write words aren't perfect. Look at the words before you save the picture.
+
+## Edit a picture
+
+The **Edit** tab changes a picture you already have. It requires a model that can edit (see below), and says what's missing
+when there is none. The picture you start from is on the left (**Before**), and what the model made of it is on the right
+(**After**).
+
+1. Press **Choose a picture…** and take a file, the picture on the Create tab or a saved picture. Or press **Edit…** on
+   a picture elsewhere in DOG.ai: on the Create tab, in Saved pictures, a character's or a persona's portrait, or a
+   picture in a chat or a story.
+2. Under **What to do**, choose one of two:
+   - **Change this picture** changes what you name, such as "Make it winter, with snow on the roofs". Everything else
+     stays as it is.
+   - **Put this person in a new scene** takes only the person from the picture, and you describe everything else. You
+     choose the new picture's **Shape**.
+3. Type what to do and press **Generate**. DOG.ai sends your words exactly as you typed them.
+
+The picture you started from never changes. Each edit goes into the strip as a new picture, with **Save**, **Animate…**
+and **Export…**. **Edit this one again** makes it the picture to edit, so you can go on from there. Colors get harder with
+each edit in a row, and DOG.ai says so from the third one on. **Seed** works as it does on the Create tab. Edits you
+don't save are gone when DOG.ai closes.
+
+**Model** lists three:
+
+- **Qwen-Image-Edit-2511** is the most accurate, at about 15 seconds an edit once it's loaded.
+- **FLUX.2 klein 4B** is the fastest, at about 5 seconds an edit, and needs the least memory. It's the same download that
+  writes words on the Create tab.
+- **Krea 2** uses your own Krea 2 checkpoint with a LoRA made for editing, which you pick under **LoRA**. One LoRA
+  changes a picture and another puts a person in a new scene, so DOG.ai remembers one for each. For a new scene, start
+  with the picture's style, like "An anime illustration", or a drawn person may turn into a photo.
+
+The first edit takes longer, because the model loads first. DOG.ai sets the chat model aside for each edit.
+
+With Qwen-Image-Edit-2511 or FLUX.2 klein 4B, **Second picture** adds a person to the picture you're changing. Call them
+"the woman from the second picture" in your words. To put someone into a scene you have a picture of, choose the scene as
+the picture to edit, pick **Change this picture**, and add the person here.
 
 ## Text and bubbles
 
@@ -162,11 +214,16 @@ and its negative prompt:
 
 ![A saved picture](img/images/kept-picture.png)
 
-1. **Create another like this** puts its prompt, checkpoint and settings back on the Create tab, seed included.
+1. **Create another like this** puts its prompt, checkpoint and settings back on the Create tab, with a new seed. For the
+   same picture, press **Same seed** under **Seed** before **Generate**.
 2. **Write a prompt from this…** opens Write for me with this picture.
 3. **Upscale…** makes a larger copy (see below).
 4. **Animate…** starts a video clip from it.
 5. **Export…** saves it as a WebP picture.
+
+**Edit…** opens it on the **Edit** tab, when a model that can edit is installed. A saved edit shows what you asked for in
+place of the prompt, and under **Made from** the pictures it was made from, which DOG.ai saves with it. **Create another
+like this** puts it back on the **Edit** tab, and **Upscale…** is off for it.
 
 **Remove** deletes it from DOG.ai, and you can’t bring it back. The arrows at the bottom right go to the next and the
 previous picture. Saved pictures are inside DOG.ai and are locked with the rest when the lock is on (see
@@ -204,7 +261,7 @@ picture:
 2. **Try again** draws the same plan with a new seed, without asking the chat model again.
 3. **Larger** draws the picture shown at a larger size.
 4. **Edit and regenerate** lets you change the prompt, the quality, the shape and the LoRAs the picture has (each
-   under the name you gave it). It draws with the same seed.
+   under the name you gave it). It starts with a new seed, and **Same seed** keeps the picture close.
 5. **Use this picture** puts the picture where it belongs.
 
 **Checkpoint**, **Quality**, **Size** and **Shape** at the top apply to the next picture; **Prompt and settings** shows

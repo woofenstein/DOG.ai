@@ -20,7 +20,8 @@ Under each message are its actions:
 - **Regenerate** writes the reply again. Nothing is overwritten, here or by **Edit**. The arrows under a message (2)
   show which version you're reading ("2 of 2") and switch between them.
 - **Continue** picks up a reply that stopped short.
-- **Illustrate** draws a picture of a moment in the reply (see [Images](images.md)).
+- **Illustrate** draws a picture of a moment in the reply (see [Images](images.md)). Click the picture to see it large, with
+  **Animate…** and **Edit…** when the models for them are installed.
 - **Prompt** shows exactly what the model was sent for that reply. It's there on replies written on this PC.
 
 The box at the bottom (3) has buttons for a picture, a saved prompt, and reading replies aloud as they're written.

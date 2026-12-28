@@ -23,7 +23,9 @@ model in memory. Read them through and change what you like, or fill them in you
 - **Cast:** character cards from your [Characters](characters.md) list, which the model gets with every passage, and
   the people of the story in your own words. In an adventure, one card can be the one you play. A card stays linked,
   so editing it later changes the story too.
-- **World and style:** the setting, and how the prose should read.
+- **World and style:** the setting, how the prose should read, and the narrator's voice for reading aloud. **Name every
+  speaker** tells the model to write the name with every spoken line, which helps each line get the right voice (see
+  [Voice](voice.md)). It's off at first.
 - **Adventure rules** (adventures) track location, things carried, stats and facts, and decide risky actions with a
   20-sided dice. **Outline** (written stories) lists the chapters, in order.
 
@@ -46,7 +48,8 @@ Under each passage:
 - **Rewrite** writes the passage again. The earlier version stays.
 - **Continue** carries on the last passage, and **Edit** changes its text.
 - **Illustrate** draws a picture of the passage, shown above it (here, the cliffs). **Regenerate picture** draws
-  another. It requires the picture model (see [Images](images.md)).
+  another. It requires the picture model (see [Images](images.md)). Click the picture to see it large, with
+  **Animate…** and **Edit…** when the models for them are installed.
 - **Go back to here** returns to an earlier moment so you can choose again. The path you took stays on the map.
 
 **Branch map** in the side panel shows every path the story has taken. The highlighted line is the branch you're

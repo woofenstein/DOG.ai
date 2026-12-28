@@ -446,16 +446,23 @@
         "h": 0.0382
       },
       {
+        "sel": "#persona-voice",
+        "x": 0.472,
+        "y": 0.4361,
+        "w": 0.4418,
+        "h": 0.0881
+      },
+      {
         "sel": "#looks-tags",
         "x": 0.2995,
-        "y": 0.4709,
+        "y": 0.5706,
         "w": 0.6143,
         "h": 0.0593
       },
       {
         "sel": "#looks-lora-input",
         "x": 0.2995,
-        "y": 0.6265,
+        "y": 0.7262,
         "w": 0.4571,
         "h": 0.0382
       }
@@ -586,6 +593,13 @@
         "y": 0.9145,
         "w": 0.0591,
         "h": 0.0382
+      },
+      {
+        "sel": "#kept-edit",
+        "x": 0.476,
+        "y": 0.9145,
+        "w": 0.0405,
+        "h": 0.0382
       }
     ]
   },
@@ -632,7 +646,7 @@
   },
   "video-make": {
     "page": "video",
-    "address": "images/kept",
+    "address": "video",
     "spots": [
       {
         "sel": "#video-model-pick",
@@ -1223,7 +1237,7 @@
   },
   "video-queue": {
     "page": "video",
-    "address": "images/kept",
+    "address": "video",
     "spots": [
       {
         "sel": "#video-queue-times",
@@ -1269,21 +1283,21 @@
       {
         "sel": "#anima-downloads",
         "x": 0.2386,
-        "y": 0.4866,
+        "y": 0.0669,
         "w": 0.529,
         "h": 0.4466
       },
       {
         "sel": "#anima-license",
         "x": 0.2386,
-        "y": 0.5227,
+        "y": 0.103,
         "w": 0.529,
         "h": 0.0193
       },
       {
         "sel": "#anima-shared",
         "x": 0.2386,
-        "y": 0.5419,
+        "y": 0.1222,
         "w": 0.529,
         "h": 0.2006
       }

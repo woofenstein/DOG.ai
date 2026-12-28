@@ -30,7 +30,8 @@ The card is in five parts (1):
 
 - **Basics:** the name, tags and the picture. **Generate picture** (2) draws a portrait with the picture model (see
   [Images](images.md)). **Change** (**Add picture** on a new card) takes a picture file, **Crop** chooses the part
-  shown in lists and chats, and **Animate…** makes a short clip of it (see [Video](video.md)).
+  shown in lists and chats, and **Animate…** makes a short clip of it (see [Video](video.md)). **Edit…** opens it on the
+  **Edit** tab in [Images](images.md#edit-a-picture), when a model that can edit is installed.
 - **Personality and scenario:** **Description** is who the character is, and the most important part. **Personality**
   adds how they act, and **Scenario** sets where and when the chat takes place.
 - **Messages:** the **First message** the character opens a chat with, **Other greetings** you can choose between with
@@ -70,7 +71,8 @@ that off in **Settings** › **Chats and stories**.
 - **Write my reply** beside **Send** has the model write your next message in the box. You can change it before
   sending.
 - **Illustrate** under a reply draws a picture of that moment with the characters' looks (1). Click the picture to see
-  it large, and **Regenerate picture** draws another. Drawing requires the picture model (see [Images](images.md)).
+  it large, with **Animate…** and **Edit…** when the models for them are installed. **Regenerate picture** draws another.
+  Drawing requires the picture model (see [Images](images.md)).
   The picture maker's **Checkpoint** list draws the next picture with another checkpoint until DOG.ai closes or locks.
 - **Memory** (3): when a chat grows past what the model can see at once, DOG.ai summarizes the older messages and
   sends the summary instead of them. The summary shows here, and you can correct it. **Clear summary** throws it away.
@@ -89,6 +91,9 @@ that off in **Settings** › **Chats and stories**.
 **Looks** are your words in pictures, just as a character's are. **From description** writes them from your
 description, and **From portrait** from your picture. **Your LoRA**, under them, is a LoRA trained on how you look,
 if you have one. You pick it with the same find box as in Images.
+
+**Your voice in adventures** is the voice DOG.ai reads your own lines in when an adventure in [Story](stories.md) is read
+aloud. DOG.ai uses the voice of your default persona. A card you play in the story keeps its own voice.
 
 Changes you haven't saved wait for you while DOG.ai is open, in a card, in lore and in your personas. Go to Settings
 or to another character and back, and they're still there, with a note and **Discard them**. Each persona keeps its

@@ -24,8 +24,7 @@ your next message.
 4. **Generate** makes the clip. The line beside it says about how long that takes on this PC.
 5. **Quality:** **Quick** is smaller and uses the fast decoder. **Better** is larger and sharper, uses the model’s own
    decoder and takes about three times as long. The line under them gives the time on this PC.
-6. **Faster:** **Faster** makes a clip about a third faster at Quick and a quarter faster at Better. It looks the same to the eye,
-   with fine lines a little softer.
+6. **Faster:** **Faster** makes a clip about a fifth faster. It looks the same to the eye, with fine lines a little softer.
 
 **Shape** is Tall, Square or Wide, and with a first frame it follows the picture. **Seed** works as it does for
 pictures. When it’s empty, every clip is new. The same seed, sentence and settings make the same clip again.
@@ -134,8 +133,8 @@ pictures.
 
 ![A saved video](img/video/kept-video.png)
 
-1. **Create another like this** puts its sentence, quality, shape, seed and first frame (if it had one) back on the Create tab:
-   **Generate** makes the same clip again.
+1. **Create another like this** puts its sentence, quality, shape and first frame (if it had one) back on the Create tab,
+   with a new seed. For the same clip, press **Same seed** under **Seed** before **Generate**.
 2. **Continue** starts the next clip from its last frame, on the Create tab. That clip can be joined to it.
 3. **Export…** saves it as a WebM video.
 

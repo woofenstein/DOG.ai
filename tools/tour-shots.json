@@ -426,6 +426,7 @@
       ],
       "spots": [
         "#generate-picture",
+        "#persona-voice",
         "#looks-tags",
         "#looks-lora-input"
       ]
@@ -560,7 +561,8 @@
         "#kept-letter",
         "#kept-like",
         "#kept-upscale",
-        "#kept-animate"
+        "#kept-animate",
+        "#kept-edit"
       ]
     },
     {
@@ -609,11 +611,20 @@
       "name": "video-make",
       "page": "video",
       "folder": "made-up",
-      "address": "images/kept",
+      "address": "video",
       "width": 1400,
       "height": 860,
-      "waitFor": ".kept-item",
+      "waitFor": "#video-prompt",
       "steps": [
+        {
+          "eval": "Blazor.navigateTo('images/kept'); 'to the saved pictures'"
+        },
+        {
+          "eval": "(async () => { for (let i = 0; i < 150; i++) { if (document.querySelector(\".kept-item\")) return 'ready'; await new Promise(r => setTimeout(r, 200)); } return 'GUIDE-TIMEOUT .kept-item'; })()"
+        },
+        {
+          "wait": 800
+        },
         {
           "eval": "document.querySelector(\".kept-item[title*='lighthouse']\").click(); 'clicked'"
         },
@@ -1189,11 +1200,20 @@
       "name": "video-queue",
       "page": "video",
       "folder": "made-up",
-      "address": "images/kept",
+      "address": "video",
       "width": 1400,
       "height": 860,
-      "waitFor": ".kept-item",
+      "waitFor": "#video-prompt",
       "steps": [
+        {
+          "eval": "Blazor.navigateTo('images/kept'); 'to the saved pictures'"
+        },
+        {
+          "eval": "(async () => { for (let i = 0; i < 150; i++) { if (document.querySelector(\".kept-item\")) return 'ready'; await new Promise(r => setTimeout(r, 200)); } return 'GUIDE-TIMEOUT .kept-item'; })()"
+        },
+        {
+          "wait": 800
+        },
         {
           "eval": "document.querySelector(\".kept-item[title*='lighthouse']\").click(); 'clicked'"
         },

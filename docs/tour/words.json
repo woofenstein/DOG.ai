@@ -161,6 +161,7 @@
      "title": "Characters › Your personas",
      "spots": [
       ["#generate-picture", "A persona is you in a chat. **Generate picture** draws your portrait from your looks."],
+      ["#persona-voice", "**Your voice in adventures** reads your own lines when an adventure is read aloud."],
       ["#looks-tags", "Your looks go into every picture you're in."],
       ["#looks-lora-input", "A LoRA teaches the picture model a face or a style. Find one by any word of its name, and star the ones you use most."]
      ]
@@ -210,7 +211,7 @@
   {
    "id": "images",
    "name": "Images",
-   "intro": "Generate pictures from a prompt, save the ones you like, put words into them, and add speech bubbles.",
+   "intro": "Generate pictures from a prompt, change the ones you have, put words into them, and add speech bubbles.",
    "shots": [
     {
      "shot": "images-make",
@@ -245,7 +246,8 @@
       ["#kept-like", "**Create another like this** puts its prompt and settings back in **Create**, with a new seed."],
       ["#kept-letter", "**Add text…** adds speech bubbles, captions and sound effects on top of the picture."],
       ["#kept-upscale", "**Upscale…** makes a larger copy, drawn again larger or only enlarged. The original stays as it is."],
-      ["#kept-animate", "**Animate…** starts a clip from this picture."]
+      ["#kept-animate", "**Animate…** starts a clip from this picture."],
+      ["#kept-edit", "**Edit…** opens it on the **Edit** tab. Say what to change, or put its person in a new scene."]
      ]
     },
     {
@@ -379,7 +381,7 @@
      "shot": "pictures-here",
      "title": "Models › Installed › Pictures",
      "spots": [
-      ["#checkpoints", "**Checkpoints** are the models that draw from tags. **Set as default** makes one the model Images uses."],
+      ["#checkpoints", "**Checkpoints** are the models that draw pictures. **Set as default** makes one the model Images uses."],
       ["#anima-here", "Anima checkpoints share two files, a text encoder and a VAE. DOG.ai downloads them once for all of them."],
       ["#kind-here-qwen-image", "A model that writes words comes as three files. **Delete…** removes all three, and **Open folder** shows where they are."]
      ]

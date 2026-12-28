@@ -51,7 +51,8 @@ Models that don't think aren't affected.
 ### Privacy
 
 **Lock with a password:** DOG.ai stores everything it keeps encrypted and asks for the password at every start.
-See [Privacy and backups](privacy-and-backups.md).
+With the lock on, **Erase my data after wrong tries in a row** is here too, off at first. See
+[Privacy and backups](privacy-and-backups.md).
 
 ### Windows
 

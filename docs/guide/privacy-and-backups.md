@@ -28,7 +28,7 @@ DOG.ai then shows your **recovery key** (1). It's six groups of letters and digi
 it away from this PC. DOG.ai keeps no readable copy and can't show it again. Tick the box (2) and press **Next**. Then
 type two of its groups to prove you wrote it down correctly, and press **Lock my data and restart**.
 
-> If you lose both the password and the recovery key, your data is gone for good. Nobody can open it, not even DOG.ai.
+> If you lose both the password and the recovery key, your data is gone for good. Nobody can open it.
 
 DOG.ai restarts and asks for the new password. It encrypts your data when you enter it, which can take up to a
 minute. Until then nothing has changed, and **Turn the lock off** backs out.
@@ -47,7 +47,7 @@ From now on DOG.ai opens with this screen, and nothing else runs until you unloc
 - Type the password and press **Unlock**.
 - **I forgot my password** asks for the recovery key and a new password. The recovery key keeps working afterwards.
 - After five wrong tries you have to wait before the next one: 30 seconds, then a minute, then five minutes each time.
-  DOG.ai never deletes anything, however often you enter a wrong password.
+  DOG.ai deletes nothing, however often you enter a wrong password, unless you set a limit (see the next section).
 
 On a PC with **Windows Hello**, the first unlock offers to set it up. After that, your face, fingerprint or Windows PIN
 opens DOG.ai on this PC (**Use Windows Hello** on the lock screen). The password and the recovery key keep working,
@@ -65,7 +65,12 @@ and other PCs aren't affected.
    from the last key press or mouse move anywhere on the PC. While DOG.ai writes or reads a reply aloud, or a model
    downloads, it waits up to the same time again. Locking unloads the model. A download that was cut carries on
    with **Resume** in Models.
-3. **Change password…**, **New recovery key…** (the old one stops working) and **Turn the lock off…**. Each asks
+3. **Erase my data after wrong tries in a row** is **Off** at first. With a limit of 5, 10 or 15, DOG.ai erases its data
+   for good after that many wrong passwords or recovery keys in a row at the lock screen: chats, characters, stories,
+   documents, saved pictures and videos, and settings. Models and the backup files you saved stay. A right password starts
+   the count again, and Windows Hello isn't counted. The lock screen says how many tries are left when three or fewer
+   are. **Without a backup, nothing can bring the data back.**
+4. **Change password…**, **New recovery key…** (the old one stops working) and **Turn the lock off…**. Each asks
    for the current password. Turning the lock off restarts DOG.ai and stores your data as plain files again.
 
 **Unlock with Windows Hello on this PC** shows on a PC that has Windows Hello.

@@ -35,7 +35,10 @@ What is installed is in **Models › Installed › Voice**, where **Delete** rem
    in the box, and you can read and change it before you send it. Or hold **Ctrl+Space** while you speak.
 2. **Hands-free:** talk, pause, and DOG.ai sends it. It doesn’t listen while the reply is written (or read aloud, with the
    speaker on). Then it listens again, so a chat can go back and forth by voice. Click it again to stop.
-3. **The speaker:** read every reply aloud as it’s written. **Read aloud** under a message reads that one.
+3. **The speaker:** read every reply aloud as it’s written. **Read aloud** under a message reads that one, and **Stop
+   reading** stops it, also when DOG.ai reads the reply as it’s written.
+
+While a reply is read aloud, click a sentence in it to go on reading from there, forward or back.
 
 The same buttons are in character chats, group chats and stories.
 
@@ -80,6 +83,11 @@ You choose a character’s own voice in its editor, on **Looks and voice**, unde
 ![Choosing Biscuit's voice](img/voice/voice-picker.png)
 
 In a group chat, each reply is read in its speaker’s voice. You choose a story’s narrator voice in the story bible, on
-**World and style**. In a story, the lines a character says in quotes are read in that character’s voice.
+**World and style**. In a story, the lines a character says in quotes are read in that character’s voice. **Name every
+speaker**, on the same tab, helps DOG.ai tell who says what.
+
+In an adventure you can have a voice too: **Your voice in adventures** on your default persona, under **Your personas** in
+Characters. DOG.ai reads the lines you say in the story in it. With the speaker on, it first reads what you typed in
+quotation marks, then the passage. Without a voice of your own, the narrator reads your lines.
 
 [Back to the contents](README.md)

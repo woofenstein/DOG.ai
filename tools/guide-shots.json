@@ -257,7 +257,7 @@
 
     { "name": "privacy-locked", "page": "privacy-and-backups", "folder": "made-up", "kind": "plain", "address": "settings/privacy", "waitFor": "#set-lock", "width": 1400, "height": 860, "lock": "saltmere lighthouse ferry",
       "steps": [ {"wait": 1500} ],
-      "marksBeside": true, "marks": ["#set-lock .privacy > .row .btn.primary", "#set-lock .privacy > label:not(.check)", "#set-lock .privacy > .row:last-of-type"] },
+      "marksBeside": true, "marks": ["#set-lock .privacy > .row .btn.primary", "#set-lock .privacy > label:not(.check)", "#set-lock .privacy > label:has([aria-label='Erase after wrong tries'])", "#set-lock .privacy > .row:last-of-type"] },
     { "name": "lock-screen", "page": "privacy-and-backups", "folder": "made-up", "kind": "window", "width": 1400, "height": 860, "lock": "saltmere lighthouse ferry",
       "note": "The lock screen is a Windows window, not a page: taken from the screen when DOG.ai starts again on the locked folder." },
 
@@ -298,6 +298,8 @@
         {"wait": 1500},
         {"eval": "[['images-model', true], ['images-loras', true], ['images-size', true], ['images-sampling', false], ['images-seed', true], ['images-hires', false], ['images-count', true]].forEach(([id, open]) => { const b = document.querySelector('#fold-' + id); if (b && (b.getAttribute('aria-expanded') === 'true') !== open) b.click(); }); 'folds'"},
         {"wait": 600},
+        {"eval": "document.querySelector(\"#images-seed-keep\").click(); 'same seed'"},
+        {"wait": 600},
         {"eval": "document.querySelector(\"#images-draw\").click(); 'clicked'"},
         {"eval": "(async () => { for (let i = 0; i < 600; i++) { const t = document.querySelector('#images-status')?.textContent ?? ''; const m = t.match(/step (\\d+) of (\\d+)/); if (document.querySelector('#images-preview') && m && +m[1] >= 6) return t; await new Promise(r => setTimeout(r, 100)); } return 'GUIDE-TIMEOUT drawing'; })()"} ],
       "marks": ["#images-preview", "#images-status", "#images-cancel"] },
@@ -313,6 +315,8 @@
         {"eval": "document.querySelector(\"#kept-clip-like\").click(); 'clicked'"},
         {"eval": "(async () => { for (let i = 0; i < 150; i++) { if (document.querySelector(\"#video-draw\")) return 'ready'; await new Promise(r => setTimeout(r, 200)); } return 'GUIDE-TIMEOUT #video-draw'; })()"},
         {"wait": 2000},
+        {"eval": "document.querySelector(\"#video-seed-keep\").click(); 'same seed'"},
+        {"wait": 600},
         {"eval": "document.querySelector(\"#video-draw\").click(); 'clicked'"},
         {"eval": "(async () => { for (let i = 0; i < 1500; i++) { const p = document.querySelector('#video-progress'); if (p && +p.getAttribute('aria-valuenow') >= 45) return 'at ' + p.getAttribute('aria-valuenow'); await new Promise(r => setTimeout(r, 200)); } return 'GUIDE-TIMEOUT clip'; })()"},
         {"wait": 500} ],

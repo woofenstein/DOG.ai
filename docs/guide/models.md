@@ -104,7 +104,7 @@ message. **Re-measure** reads the card again.
 from Hugging Face and checks it. DOG.ai never goes to Civitai. Download a file from there in your browser and
 put it in the image models folder.
 
-Two kinds of model are more than a single file:
+Some models are more than a single file:
 
 - **Anima** checkpoints (Turbo and Aesthetic are offered) read tags and sentences. They share two files, a text encoder
   and a VAE, which DOG.ai downloads once for all of them. A checkpoint waits until both are there. Anima's license is
@@ -112,14 +112,28 @@ Two kinds of model are more than a single file:
 - **Text-capable models** write words into a picture. Qwen-Image-2512 is the best pick. Z-Image Turbo, Qwen Image
   2.1 and the FLUX.2 klein models are optional downloads. Each is a set of three files, downloaded together and
   checked, and each says whether it fits this PC and what it requires. See [Images](images.md#models-that-write-words).
+- **For editing pictures** has Qwen-Image-Edit-2511, a set of five files for the **Edit** tab in Images. DOG.ai copies the
+  files another picture model already has instead of downloading them again. An edit requires about 10 GB of free graphics
+  memory and 44 GB of free memory (RAM). FLUX.2 klein 4B, above it, can edit too, with about 7 GB and 19 GB. See
+  [Images](images.md#edit-a-picture).
+- **Krea 2 checkpoints** and **Moss checkpoints** read plain sentences. DOG.ai has none to download. Put your own
+  `.safetensors` file in the checkpoints folder, and download the files every checkpoint of that family shares (two for
+  Krea 2, three for Moss) once. A picture requires 12 GB of free graphics memory and 30 GB of free memory (RAM), and
+  46 GB of memory with a checkpoint larger than 20 GB. For Krea 2, an FP8 file is the better pick: it draws nearly the
+  same picture as a BF16 one, faster and with much less memory.
+- **Krea 2 for editing** is one more file, which lets Krea 2 see the picture you edit. Editing also requires a LoRA made
+  for it.
 
 **Models › Installed › Pictures** has three parts:
 
-- **Checkpoints:** each checkpoint DOG.ai found, its family (Illustrious, NoobAI, Pony, SDXL, Anima) and the settings it
+- **Checkpoints:** each checkpoint DOG.ai found, its family (Illustrious, NoobAI, Pony, SDXL, Anima, Krea 2, Moss) and the settings it
   draws with. **Settings** opens its card (sampler, steps, guidance, clip skip, VAE, the words for each rating, style
   LoRAs). **Set as default** makes it the one pictures in chats and stories use. **Test picture** draws a fixed
   subject to check that drawing works, with one LoRA if you pick one. You pick style LoRAs and the test picture's LoRA
-  with the same find box as in Images. What you chose is listed above it, with a × to stop using it.
+  with the same find box as in Images. What you chose is listed above it, with a × to stop using it. The files that
+  Anima, Krea 2 and Moss checkpoints share, and the sets that write words or edit pictures, are listed here too, each with
+  **Delete…**. A Krea 2 or Moss checkpoint's card has fewer settings, since it brings its own VAE. At guidance 1, which is
+  normal for these two, the negative prompt does nothing.
 - **LoRAs** (**Models › Installed › Pictures › LoRAs**): one line for each LoRA, with its star, its name, then its
   group, the family it was made for, its size, its strength and its trigger words. The find box above searches by
   name, group or trigger word. The list beside it sorts **By name**, **Newest file first** or **Largest first**
@@ -137,6 +151,8 @@ Two kinds of model are more than a single file:
     The file doesn't move, so nothing drawn with it changes. A LoRA in a subfolder of the loras folder is in that
     folder's group until you give it another.
   - The star: a favorite is listed first in every find box.
+  - **Used for** (Krea 2 LoRAs only): generating pictures, changing a picture, or putting a person in a new scene. DOG.ai
+    guesses it from the file's name. A LoRA for editing is listed only on the **Edit** tab.
   - **Trigger words** and **Default strength**: the card. Only a change to these makes it your settings. The name,
     the group and the star never do.
   To put several LoRAs into one group, tick them in the list. **Put in this group** puts them in the group you typed or
