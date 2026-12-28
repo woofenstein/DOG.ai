@@ -234,7 +234,7 @@
       ["#images-checkpoint", "**Checkpoint** also lists picture models that write words. This one is Qwen-Image-2512."],
       ["#images-kind-about", "These models write titles, signs and speech bubbles into the picture themselves. They read sentences, not tags."],
       ["#images-prose", "Put the words to show in double quotes, exactly as they should read."],
-      ["#images-picture", "The model wrote the sign itself. A picture like this takes longer, here a little over half a minute."],
+      ["#images-picture", "The model wrote the sign itself. A picture like this takes longer, here a little over a minute."],
       ["#images-draw", "These models fill the graphics card, so DOG.ai sets the chat model aside while they draw. It comes back with your next message."]
      ]
     },
