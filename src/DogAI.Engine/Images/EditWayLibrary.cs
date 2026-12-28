@@ -30,5 +30,15 @@ public static class EditWayLibrary
         : [.. look.Way.Files.Where(f => look.Files.Any(x => x.Role == f.Role && x.State == PictureKindFileState.Missing) &&
             CheckpointFamilyLibrary.Source(root, FolderOf(look.Way), f) is not null).Select(f => f.Role)];
 
+    /// <summary>
+    /// Deletes what the way brought of its own (<see cref="EditWords.OwnFiles"/>): a kind's whole set, or only a family's part
+    /// for editing. Null, or why a file could not be deleted.
+    /// </summary>
+    public static string? Delete(string imageRoot, EditWay way) =>
+        way.Model is { } kind ? PictureKindLibrary.DeleteSet(imageRoot, kind) : CheckpointFamilyLibrary.DeleteEditing(imageRoot, way.Family!);
+
+    /// <summary>The folder inside the image models folder the way's files are in.</summary>
+    public static string FolderOf(string imageRoot, EditWay way) => Path.Combine(imageRoot, FolderOf(way));
+
     private static string FolderOf(EditWay way) => way.Model?.Folder ?? way.Family!.Folder;
 }

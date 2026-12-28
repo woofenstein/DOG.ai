@@ -1484,6 +1484,18 @@ The measured lines and what differs from the plan are in `docs/PLAN.md` ("M45 �
 - **Files:** `EditWayLibrary.Look`, `Copyable`, `CopyShared` (Qwen's text encoder and VAE from `image\qwen-image`); Krea 2's vision part is `CheckpointFamily.ForEditing`, with a download and a delete of its own (`FamilyDownloadJobs.BuildEditing`, `CheckpointFamilyLibrary.DeleteEditing`), so a checkpoint draws without it.
 - **`EditSmokeTests`** draws (its header names the variables): only in a session the owner allowed, with the watchdog (`m45s5\smoke.ps1 -Ways a,b`). A test that writes a picture into an older schema uses raw SQL with that schema's columns.
 
+## The Edit tab (M45 step 5b)
+
+The numbers and what differs from the plan are in `docs/PLAN.md` ("M45 › Step 5b: results").
+
+- **One question, one place:** `EditTools.Read(root)` / `Ready(way)` (Engine) says which ways can edit now. The tab, every **Edit…** and "Create another like this" ask it; read it off the page's thread.
+- **`EditSession`** (Core, singleton, memory only) holds the pictures, the words and at most 16 tries. `EditChoices` (in the `images` document through `ImagesMemory.SaveEditAsync`) remembers the model, task, shape, checkpoint and a LoRA per task, never words or pictures. All wording is `EditWords`.
+- **Only `EditTab.razor` names `EditRequest`, and only `EditSession` calls `engine.EditAsync`** (`EditTests`). The tab is part of `ImagesMake.razor` (`images/edit`), so an edit goes on when the tab changes; Create and Edit each wait for the other.
+- **A picture gets there by `EditButton`** (`AnimateButton`'s twin, same places, clean picture) or `EditPickBox`; `EditSources` turns either into an `EditSource` that `EditPicture` has passed. A new picture place gets both buttons.
+- **A saved edit** is told by `EditTask`: no **Upscale…** (`UpscaleSource.Of` gives null), and "Create another like this" goes to the Edit tab (`LikeEditAsync`) with `SourcesAsync`. Any new use of a saved picture's settings asks this first.
+- **`@key` is compared across every sibling, whatever component it is on:** `FamilyShared` and `EditFiles` both with "krea2" took **Installed › Pictures** down. Give each list's keys a prefix of its own.
+- **Scratch:** `D:\dogai-b-data\m45edit`: `arun.ps1 -Part a|b|c|d|e|f|look -Width -Models models|models-part|models-none [-DataFrom <run>]` (watchdog and sampler with each run), `h.js`, `sheet.ps1`. **Runs side by side must not end each other's engine:** a run that ended every `sd-server` of the folder looked like "The picture engine stopped" in the others.
+
 ## More memory: how the trial measured (M24 step 1; no app code)
 
 - **The PC has 64 GB** since 2026-11-19 (2 × 32 GB, 63.3 GiB visible). Smaller PCs are measured by locking RAM away: a program that calls `SetProcessWorkingSetSizeEx` before each 1 GiB piece, then `VirtualAlloc`, touches every page and `VirtualLock`s it (47.7 GiB locks in under 10 s); it takes a time limit and a stop file, so a lost session never leaves the PC starved. "32 GB" is 31.3 GiB left (18.5 to 22.7 GiB free at a run's start, like the old PC), "16 GB" is 15.6 GiB left (6.6 to 11 free: Windows and the owner's programs keep about 9). Check a lock against a known number before trusting it (M24: `--offload-to-cpu` 28 s slower, Better by a plan of 10 never ending).

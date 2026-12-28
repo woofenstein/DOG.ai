@@ -68,6 +68,12 @@ public static class EditPicture
     /// <summary>A picture longer than this many times its width was never tried, and one side of its result would be too short to draw.</summary>
     public const double MaxLong = 3;
 
+    /// <summary>
+    /// How the page makes a file from outside, or a picture this can't take as it is, into one it can (as a chat picture): a
+    /// JPEG of at most this side at this quality. An edit is about a megapixel, so more would only make a saved edit larger.
+    /// </summary>
+    public const int MadeSide = 2048, MadeQuality = 95;
+
     /// <summary>The picture without the color profile a browser's encoder adds; anything else unchanged, for <see cref="Problem"/> to judge.</summary>
     public static byte[] Plain(byte[] picture) =>
         PngInfo.WithoutProfile(picture) ?? JpegInfo.WithoutProfile(picture) ?? PicturePreview.Plain(picture);

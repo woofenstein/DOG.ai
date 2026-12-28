@@ -100,6 +100,7 @@ public static class QuickJump
             new(JumpKind.Screen, "Story", "Your stories", "story") { Main = true, Words = "stories adventure write" },
             new(JumpKind.Screen, "New story", "Story", "story/new") { Words = "create adventure write add make" },
             new(JumpKind.Screen, "Images", "Make pictures from a prompt", Images.ImagesPanels.Address) { Main = true, Words = "pictures draw make prompt picture stable diffusion sdxl txt2img" },
+            new(JumpKind.Screen, "Edit a picture", "Images", Images.ImagesPanels.EditAddress) { Words = "images change instruction photo person new scene qwen klein krea" },
             new(JumpKind.Screen, "Saved pictures", "Images", Images.ImagesPanels.KeptAddress) { Words = "images gallery saved pictures kept grid" },
             new(JumpKind.Screen, "Video", "Make a short clip from a sentence or a picture", Video.VideoPanels.Address) { Main = true, Words = "clip clips movie animate motion wan" },
             new(JumpKind.Screen, "Saved videos", "Video", Video.VideoPanels.KeptAddress) { Words = "video clips saved kept gallery movie" },

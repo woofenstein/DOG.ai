@@ -20,6 +20,8 @@
             <button class="btn" id="picture-letter" @onclick="() => LetterFromView(viewed)">Add text…</button>
             <AnimateButton Id="picture-animate" Picture="() => ImageOf(viewed)" From="@(What == "passage" ? VideoPanels.FromStory : VideoPanels.FromChat)"
                            Blocked="@(Chat.IsBusy ? "Wait for the reply to finish." : null)" />
+            <EditButton Id="picture-edit" Picture="() => ImageOf(viewed)" From="@(What == "passage" ? EditWords.FromStory : EditWords.FromChat)"
+                        Blocked="@(Chat.IsBusy ? "Wait for the reply to finish." : null)" />
             @if (Illustrations.Shown(viewed) is { } savedId)
             {
                 <PictureSave Id="picture-save" CleanId="picture-save-clean" Picture="() => ImageOf(viewed)" Seed="@_seeds.GetValueOrDefault(savedId)" Layer="@LayerOf(viewed)"

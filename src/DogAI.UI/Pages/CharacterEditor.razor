@@ -89,6 +89,7 @@
                         {
                             @* The picture as it is in the editor, saved or not (as Looks from the portrait takes it); typing is held on leaving. *@
                             <AnimateButton Id="portrait-animate" Picture="() => Task.FromResult(_c.Image ?? _c.Avatar)" From="@VideoPanels.FromPortrait" />
+                            <EditButton Id="portrait-edit" Picture="() => Task.FromResult(_c.Image ?? _c.Avatar)" From="@EditWords.FromPortrait" />
                         }
                         @if (_c.Image is not null)
                         {

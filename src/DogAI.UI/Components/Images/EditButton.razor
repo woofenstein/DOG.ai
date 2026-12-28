@@ -1,0 +1,114 @@
+@* "Edit…" (M45 step 5b): the twin of AnimateButton, wherever a picture lives. It puts the picture on the Images section's
+   Edit tab (EditSession.Hold) and opens it; the picture here stays as it is, and lettering over it does not go along.
+   Renders nothing while no model that can edit pictures is ready, so without one every screen is as it was. *@
+@implements IDisposable
+@inject EditSession Session
+@inject ISettingsStore SettingsStore
+@inject DownloadManager Downloads
+@inject SdServerLocator PictureLocator
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+@if (_available)
+{
+    <button type="button" class="@Class" id="@Id" disabled="@(Blocked is not null || _working)" title="@(Blocked is null ? "Opens it on the Edit tab" : ScreenNames.Plain(Blocked))"
+            @onclick="EditAsync">Edit…</button>
+    @if (_problem is not null)
+    {
+        <span class="small bad-text animate-problem" id="@($"{Id}-problem")" role="alert"><Marked Text="@_problem" /></span>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    /// <summary>The picture's bytes, read when the button is pressed; null when it is gone.</summary>
+    [Parameter, EditorRequired] public Func<Task<byte[]?>> Picture { get; set; } = null!;
+
+    /// <summary>Where it comes from (one of <see cref="EditWords"/>' From… words).</summary>
+    [Parameter, EditorRequired] public string From { get; set; } = "";
+
+    /// <summary>How often it was edited already, for a saved edit.</summary>
+    [Parameter] public int Edits { get; set; }
+
+    /// <summary>Why it cannot be pressed now (leaving the page would stop something), or null.</summary>
+    [Parameter] public string? Blocked { get; set; }
+
+    [Parameter] public string Class { get; set; } = "btn";
+
+    private bool _available, _working, _disposed;
+    private string? _problem;
+    private IJSObjectReference? _attach;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Downloads.Completed += OnCompleted;
+        await LookAsync();
+    }
+
+    private async Task LookAsync()
+    {
+        if (PictureLocator.Find() is null)
+        {
+            _available = false;
+            return;
+        }
+        var root = (await SettingsStore.LoadAsync()).ImageFolder();
+        _available = (await Task.Run(() => EditTools.Read(root))).Any;
+    }
+
+    private void OnCompleted(DownloadJob job)
+    {
+        if (!_disposed) _ = InvokeAsync(async () => { await LookAsync(); StateHasChanged(); });
+    }
+
+    private async Task EditAsync()
+    {
+        if (Blocked is not null || _working) return;
+        _working = true;
+        _problem = null;
+        try
+        {
+            if (Session.IsEditing)
+            {
+                _problem = EditWords.Busy;
+                return;
+            }
+            _attach ??= await JS.InvokeAsync<IJSObjectReference>("import", EditSources.Module);
+            var (source, problem) = await EditSources.OfAsync(_attach, await Picture(), From, Edits);
+            if (source is null)
+            {
+                _problem = "That picture can’t be edited. " + problem;
+                return;
+            }
+            if (Session.Hold(source)) Nav.NavigateTo(ImagesPanels.EditAddress);
+            else _problem = EditWords.Busy;
+        }
+        catch (JSException)
+        {
+            _problem = "That picture couldn’t be read.";
+        }
+        finally
+        {
+            _working = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Downloads.Completed -= OnCompleted;
+        if (_attach is not null) _ = DropAsync(_attach);
+    }
+
+    private static async Task DropAsync(IJSObjectReference module)
+    {
+        try
+        {
+            await module.DisposeAsync();
+        }
+        catch (Exception e) when (e is JSException or JSDisconnectedException or ObjectDisposedException or TaskCanceledException)
+        {
+        }
+    }
+}

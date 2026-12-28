@@ -270,7 +270,7 @@ public sealed class ImagesMakeTests
         Assert.False(kept.Main);
         Assert.Equal("Saved pictures", QuickJump.Find([], "kept").First(t => t.Kind == JumpKind.Screen).Title);
         Assert.Equal("Saved pictures", ReturnPlace.NameOf(ImagesPanels.KeptAddress));
-        Assert.Equal([ImagesPanels.Address, ImagesPanels.KeptAddress], ImagesPanels.Tabs.Select(t => t.Id));
+        Assert.Equal([ImagesPanels.Address, ImagesPanels.EditAddress, ImagesPanels.KeptAddress], ImagesPanels.Tabs.Select(t => t.Id));
     }
 
     [Fact]

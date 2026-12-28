@@ -17,6 +17,15 @@
 
 <KindDownloads />
 
+@* Editing (M45 step 5b): the one model that only edits. klein 4B is above, and Krea 2's part is in Krea 2's own group. *@
+<section class="group" id="edit-downloads">
+    <h3 class="group-title">For editing pictures</h3>
+    <Hint Class="note" id="edit-downloads-about">For the <UiName>Edit</UiName> tab in Images. @EditWays.Klein4B.Name, above, can edit too.</Hint>
+    <div class="models">
+        <EditFiles Way="EditWays.QwenImageEdit" />
+    </div>
+</section>
+
 <section class="group">
     <h3 class="group-title">Recommended downloads</h3>
     <Hint Class="note">DOG.ai checks each file against its published checksum. Checkpoints are about 7 GB.</Hint>
@@ -52,6 +61,10 @@
         <Hint Class="note" id="@($"{family.Id}-requires")" About="what a picture requires" Tip="@FamilyWords.RequiresMore(family)">@FamilyWords.Requires(family)</Hint>
         <div class="models">
             <FamilyShared Family="family" OnChanged="ScanAsync" />
+            @if (EditWays.Of(family.Kind) is { } editing)
+            {
+                <EditFiles Way="editing" />
+            }
         </div>
     </section>
 }

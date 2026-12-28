@@ -99,6 +99,9 @@
     /// </summary>
     [Parameter] public ImageFileVerdict? Checkpoint { get; set; }
 
+    /// <summary>On the Edit tab, what the LoRA is wanted for (M45 step 5b); null wherever a picture is drawn from a prompt.</summary>
+    [Parameter] public EditTask? Editing { get; set; }
+
     /// <summary>What a row says when the pointer rests on it.</summary>
     [Parameter] public string PickTitle { get; set; } = "Use this LoRA";
 
@@ -118,6 +121,7 @@
     private TagList? _seenTags;
     private string? _seenUse;
     private PictureModelKind? _seenKind;
+    private EditTask? _seenTask;
     private bool _stale = true;
 
     /// <summary>What the checkpoint in use is; null with no checkpoint given.</summary>
@@ -147,8 +151,8 @@
     protected override void OnParametersSet()
     {
         var use = string.Join('|', InUse);
-        if (!_stale && ReferenceEquals(_seenLoras, Loras) && ReferenceEquals(_seenTags, TagList.Current) && use == _seenUse && _seenKind == Kind) return;
-        if (!ReferenceEquals(_seenLoras, Loras) || !ReferenceEquals(_seenTags, TagList.Current) || _seenKind != Kind) _stale = true;
+        if (!_stale && ReferenceEquals(_seenLoras, Loras) && ReferenceEquals(_seenTags, TagList.Current) && use == _seenUse && _seenKind == Kind && _seenTask == Editing) return;
+        if (!ReferenceEquals(_seenLoras, Loras) || !ReferenceEquals(_seenTags, TagList.Current) || _seenKind != Kind || _seenTask != Editing) _stale = true;
         _seenUse = use;
         Relist();
     }
@@ -160,11 +164,12 @@
             _seenLoras = Loras;
             _seenTags = TagList.Current;
             _seenKind = Kind;
+            _seenTask = Editing;
             _facts.Clear();
             // Only the LoRAs made for the kind of checkpoint in use (M35), by each file's own header.
             var fitting = Checkpoint is { } checkpoint ? Loras.Where(f => LoraKinds.Fits(f.Facts, checkpoint)).ToList() : Loras;
-            // Never one made for changing pictures (M45 step 5): every place with this finder draws from a prompt.
-            fitting = LoraUses.Offered(fitting, Catalog);
+            // Never one made for editing where a picture is drawn from a prompt, and only those on the Edit tab (M45 step 5).
+            fitting = LoraUses.Offered(fitting, Catalog, Editing);
             foreach (var file in fitting) _facts[ImageModelCatalog.Normalise(file.Path)] = file.Facts;
             // Found by the words the chips show: the card's, else the file's own, cleaned first.
             _entries = [.. fitting.Select(f => _shelf.Entry(Catalog, f.Path, f.Facts, _seenTags))];

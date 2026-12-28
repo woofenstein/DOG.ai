@@ -400,7 +400,10 @@ public static class ImagesPanels
     public const string KeptAddress = "images/kept";
 
     /// <summary>The two tabs in the header, as (address, title).</summary>
-    public static readonly IReadOnlyList<(string Id, string Title)> Tabs = [(Address, "Create"), (KeptAddress, "Saved pictures")];
+    public static readonly IReadOnlyList<(string Id, string Title)> Tabs = [(Address, "Create"), (EditAddress, "Edit"), (KeptAddress, "Saved pictures")];
+
+    /// <summary>The Edit tab's address (M45 step 5b): a third route of the same page, so a picture being made goes on when the tab changes.</summary>
+    public const string EditAddress = "images/edit";
 
     /// <summary>The short note in the side panel of the Kept pictures tab (in place of the controls).</summary>
     public const string KeptAbout = "Saved pictures stay in DOG.ai, locked with your other data. **Export** takes one out.";
@@ -456,6 +459,15 @@ public static class ImagesPanels
             $"{SamplerNames.Title(p.Sampler)}, {p.Steps} steps",
             "guidance " + p.Guidance.ToString("0.##", CultureInfo.InvariantCulture),
         };
+        if (p.EditTask is not null)
+        {
+            // An edit (M45 step 5b): its steps are the model's own, and it was not drawn from a prompt.
+            parts.RemoveRange(2, 2);
+            parts.Add("edited with " + EditWords.ModelName(p.Kind, p.Checkpoint));
+            if (p.Loras.Count > 0) parts.Add(p.Loras.Count == 1 ? "1 LoRA" : $"{p.Loras.Count} LoRAs");
+            parts.Add("saved " + keptLocal.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture));
+            return string.Join(" · ", parts);
+        }
         if (p.Hires is { } h) parts.Add("hires ×" + h.Scale.ToString("0.##", CultureInfo.InvariantCulture));
         if (PictureUpscale.EnlargedBy(p) is { } by) parts.Add($"enlarged ×{by}");
         if (p.Loras.Count > 0) parts.Add(p.Loras.Count == 1 ? "1 LoRA" : $"{p.Loras.Count} LoRAs");

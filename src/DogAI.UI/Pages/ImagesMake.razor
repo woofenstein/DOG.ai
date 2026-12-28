@@ -1,10 +1,12 @@
 @page "/images"
+@page "/images/edit"
 @page "/images/kept"
 @using System.Globalization
 @using Microsoft.AspNetCore.Components.Routing
 @using DogAI.Engine.Images
 @implements IDisposable
 @inject ImagesSession Session
+@inject EditSession Edits
 @inject ImagesMemory Memory
 @inject SavedPicturePrompts Saved
 @inject ImageModelCatalog Catalog
@@ -29,7 +31,7 @@
    tries beside it, the two prompt boxes sit where the chat box is, and every control is in the side panel as folds.
    What is typed goes out exactly as typed (ImagesDraw): nothing is added. The boxes and the tries live in ImagesSession
    (memory only); the controls are remembered by ImagesMemory; a picture reaches the disk only through Keep.
-   Kept pictures (step 3, images/kept): KeptPictures. Both addresses are this one page, so going from tab to tab keeps
+   Kept pictures (step 3, images/kept): KeptPictures. Edit (M45 step 5b, images/edit): EditTab. All addresses are this one page, so going from tab to tab keeps
    the page (and a Draw in progress) alive; the tab is told from the address.
    Picture model kinds (M33 step 4: Qwen-Image-2512 and the optional ones) are picked in the Model group beside the
    checkpoints. While one is picked the page draws with it (ImagesDraw's kind overloads): the controls it does not take
@@ -40,10 +42,10 @@
         <div class="head-text">
             <h2>Images</h2>
         </div>
-        <PageTabs Class="images-tabs" Label="Images" Current="@(_kept ? ImagesPanels.KeptAddress : ImagesPanels.Address)"
+        <PageTabs Class="images-tabs" Label="Images" Current="@(_kept ? ImagesPanels.KeptAddress : _edit ? ImagesPanels.EditAddress : ImagesPanels.Address)"
                   Items="@ImagesPanels.Tabs" Href="@(id => id)" />
         <div class="head-tools">
-            <AsideToggle Place="images" Hideable="false" Label="@(_kept ? "About saved pictures" : "Open the picture settings")" />
+            <AsideToggle Place="images" Hideable="false" Label="@(_kept ? "About saved pictures" : _edit ? "Open the edit settings" : "Open the picture settings")" />
         </div>
     </div>
 </SectionContent>
@@ -51,13 +53,17 @@
 @if (_kept)
 {
     <KeptPictures @ref="_keptTab" Like="LikeFromKeptAsync" LikeBlocked="@(Session.IsDrawing ? "A picture is being generated on the **Create** tab. Wait for it, or cancel it there." : null)"
-                  Upscale="UpscaleKept" UpscaleBlocked="@UpscaleBlocked" Drawing="@(Session.IsDrawing ? StatusText : null)" WriteFrom="WriteFromKeptAsync" />
+                  Upscale="UpscaleKept" UpscaleBlocked="@UpscaleBlocked" Drawing="@(Session.IsDrawing ? StatusText : null)" WriteFrom="WriteFromKeptAsync" Editing="@Edits.IsEditing" />
     <AsideRegion Place="images" Hideable="false" Title="Images">
         <section class="panel images-about" id="images-kept-about">
             <GroupHead Title="Saved pictures" IconName="info" />
             <Hint><Marked Text="@(ImagesPanels.KeptAbout)" /></Hint>
         </section>
     </AsideRegion>
+}
+else if (_edit)
+{
+    <EditTab />
 }
 else if (!_ready)
 {
@@ -136,11 +142,12 @@ else
                 <button class="btn" id="images-use" disabled="@Session.IsDrawing" title="Prompt and settings back, with a new seed"
                         @onclick="() => UseSettingsAsync(shown)">Reuse settings</button>
                 <button class="btn" id="images-letter" @onclick="() => _lettering = shown">Add text…</button>
-                <button class="btn" id="images-upscale" disabled="@(Session.IsDrawing || UpscaleSource.Of(shown).KindProblem is not null)"
+                <button class="btn" id="images-upscale" disabled="@(Session.IsDrawing || Edits.IsEditing || UpscaleSource.Of(shown).KindProblem is not null)"
                         title="@(UpscaleSource.Of(shown).KindProblem is { } noUpscale ? ScreenNames.Plain(noUpscale) : "Make a larger picture from this one, as a new try beside it")"
                         @onclick="() => OpenUpscale(UpscaleSource.Of(shown), kept: false)">Upscale…</button>
                 <AnimateButton Id="images-animate" Picture="() => Task.FromResult<byte[]?>(shown.Image)" From="@VideoPanels.FromTry"
                                Blocked="@(Session.IsDrawing ? "A picture is being generated. Wait for it, or cancel it. Leaving Images stops it." : null)" />
+                <EditButton Id="images-edit" Picture="() => Task.FromResult<byte[]?>(shown.Image)" From="@EditWords.FromCreate" />
                 <PictureSave Id="images-save" CleanId="images-save-clean" Picture="() => Task.FromResult<byte[]?>(shown.Image)" Seed="@shown.Request.Seed" Layer="@TryLayers.Of(shown.Image)"
                              OnSaved="FileSaved" OnError="error => _error = error" />
             </div>
@@ -156,7 +163,7 @@ else
     </div>
 }
 
-@if (!_kept && _ready && Missing() is null && _controls is not null)
+@if (!_kept && !_edit && _ready && Missing() is null && _controls is not null)
 {
     <SectionContent SectionName="composer">
         <div class="images-composer" id="images-composer">
@@ -221,7 +228,7 @@ else
     </SectionContent>
 }
 
-@if (!_kept && _ready && Missing() is null && _controls is not null && (_card is not null || _kind is not null))
+@if (!_kept && !_edit && _ready && Missing() is null && _controls is not null && (_card is not null || _kind is not null))
 {
     // Declared here, not as a pattern in the condition: a variable declared in a top-level if belongs to the whole
     // page, and once a handler uses it, the content of every region (title, composer) hangs off an object made anew
@@ -544,7 +551,7 @@ else
                 OnDone="Upscaled" OnKeep="KeepUpscaledAsync" OnClose="() => _upscale = null" />
 }
 
-@if (_lettering is not null && !_kept)
+@if (_lettering is not null && !_kept && !_edit)
 {
     var toLetter = _lettering;
     <LetteringEditor Src="@toLetter.Src" Width="@toLetter.ImageWidth" Height="@toLetter.ImageHeight" Layer="@TryLayers.Of(toLetter.Image)"
@@ -586,8 +593,11 @@ else
     /// <summary>True on the Kept pictures tab (images/kept).</summary>
     private bool _kept;
 
-    private bool KeptAddress() =>
-        Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0].TrimEnd('/').Equals(ImagesPanels.KeptAddress, StringComparison.OrdinalIgnoreCase);
+    /// <summary>True on the Edit tab (images/edit, M45 step 5b).</summary>
+    private bool _edit;
+
+    private bool At(string address) =>
+        Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0].TrimEnd('/').Equals(address, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Going from one tab to the other keeps this page (both addresses are this page), so nothing calls it again: the tab
@@ -595,17 +605,18 @@ else
     /// </summary>
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
-        var kept = KeptAddress();
-        if (kept == _kept) return;
-        _kept = kept;
+        var (kept, edit) = (At(ImagesPanels.KeptAddress), At(ImagesPanels.EditAddress));
+        if (kept == _kept && edit == _edit) return;
+        (_kept, _edit) = (kept, edit);
         _ = InvokeAsync(StateHasChanged);
     }
 
     protected override async Task OnInitializedAsync()
     {
-        _kept = KeptAddress();
+        (_kept, _edit) = (At(ImagesPanels.KeptAddress), At(ImagesPanels.EditAddress));
         Nav.LocationChanged += OnLocationChanged;
         Session.Changed += Refresh;
+        Edits.Changed += Refresh;
         Engine.Changed += Refresh;
         // A star, a name or "used lately" changed (the finder listens for itself; the rows in use are this page's).
         Catalog.LoraNotesChanged += Refresh;
@@ -669,6 +680,7 @@ else
     /// <summary>Everything that stops a Draw, the empty prompt included.</summary>
     private IReadOnlyList<string> Problems =>
         _controls is null ? ["Nothing to draw with."]
+        : Edits.IsEditing ? [EditWords.Busy]
         : _kind is { } kind ? [.. (_seed.Problem is { } kindSeed ? [kindSeed] : Array.Empty<string>()).Concat(ImagesDraw.Problems(Session.Prompt, Session.Negative, _controls, kind)).Distinct()]
         : [.. (_seed.Problem is { } seed ? [seed] : Array.Empty<string>()).Concat(ImagesDraw.Problems(Session.Prompt, Session.Negative, _controls, Drawn)).Concat(GoneLoras()).Distinct()];
 
@@ -1151,6 +1163,7 @@ else
     private string? UpscaleBlocked =>
         _engine is null ? "The picture engine isn’t installed. Install it in " + ScreenNames.Name(ModelsPlaces.EnginesName) + "."
         : Session.IsDrawing && !Session.IsUpscaling ? "A picture is being generated on the **Create** tab. Wait for it, or cancel it there."
+        : Edits.IsEditing ? EditWords.Busy
         : null;
 
     private void OpenUpscale(UpscaleSource source, bool kept)
@@ -1213,12 +1226,32 @@ else
     /// </summary>
     private async Task<string?> LikeFromKeptAsync(Picture picture)
     {
+        // An edit goes back to the Edit tab with the pictures it was made from (M45 step 5b): its words are an instruction, no prompt.
+        if (picture.EditTask is not null) return await LikeEditAsync(picture);
         if (Session.IsDrawing) return "A picture is being generated on the **Create** tab. Wait for it, or cancel it there.";
         if (_engine is null || _root is null) return Missing();
         if (await PutBackAsync(picture) is { } problem) return problem;
         _error = null;
         _note = $"The saved picture’s prompt and settings are back, with a new seed. **Generate** makes a picture like it. For the same picture, press **Same seed** under **Seed** first (seed {picture.Seed.ToString(CultureInfo.InvariantCulture)}).";
         Nav.NavigateTo(ImagesPanels.Address);
+        return null;
+    }
+
+    /// <summary>A saved edit's pictures, words, model, checkpoint and LoRA onto the Edit tab, its seed offered for Same seed. Returns what stopped it, or null.</summary>
+    private async Task<string?> LikeEditAsync(Picture picture)
+    {
+        if (Edits.IsEditing) return EditWords.Busy;
+        if (EditLike.Of(picture, await Pictures.SourcesAsync(picture.Id)) is not { } like) return "The pictures this edit was made from can’t be read.";
+        var root = _root;
+        var tools = await Task.Run(() => EditTools.Read(root));
+        if (like.Checkpoint is not null && tools.Checkpoint(like.Way, like.Checkpoint) is null) return EditWords.LikeCheckpointGone(like.Checkpoint);
+        if (!tools.Ready(like.Way)) return EditWords.LikeModelGone(like.Way);
+        if (like.Lora is { } lora && tools.Loras.All(l => !string.Equals(l.Path, lora.Path, StringComparison.OrdinalIgnoreCase))) return EditWords.LikeLoraGone(Catalog.NameOf(lora.Path));
+        var choices = Memory.Edit with { Way = like.Way.Id, Task = like.Task, Shape = like.Shape ?? Memory.Edit.Shape, Checkpoint = like.Checkpoint ?? Memory.Edit.Checkpoint };
+        if (like.Lora is not null) choices = choices.With(like.Task, like.Lora);
+        await Memory.SaveEditAsync(choices);
+        if (!Edits.PutBack(like)) return EditWords.Busy;
+        Nav.NavigateTo(ImagesPanels.EditAddress);
         return null;
     }
 
@@ -1282,10 +1315,12 @@ else
     {
         Nav.LocationChanged -= OnLocationChanged;
         Session.Changed -= Refresh;
+        Edits.Changed -= Refresh;
         Engine.Changed -= Refresh;
         Catalog.LoraNotesChanged -= Refresh;
         // A Draw belongs to the page that started it: leaving stops it (the pictures already drawn stay in the strip).
         Session.Cancel();
+        Edits.Cancel();
         if (_module is not null) _ = DisposeModuleAsync(_module);
         if (_attach is not null) _ = DisposeModuleAsync(_attach);
     }

@@ -1,5 +1,5 @@
-<!-- covers: images, images/kept, settings/pictures -->
-<!-- sources: src/DogAI.UI/Pages/ImagesMake.razor, src/DogAI.UI/Components/Images/{KeptPictures,LetteringEditor,LetteringLayer,LoraFinderBox,LoraName,LoraStar,PictureSave,PictureSettings,PromptHelperBox,SavedPromptsBox,SeedRow,TagCheckBox,UpscaleBox}.razor, src/DogAI.Core/Images/Images*.cs, src/DogAI.Core/Images/{LoraFinder,PictureUpscale,SavedPicturePrompts}.cs -->
+<!-- covers: images, images/edit, images/kept, settings/pictures -->
+<!-- sources: src/DogAI.UI/Pages/ImagesMake.razor, src/DogAI.UI/Components/Images/{EditButton,EditPickBox,EditTab,KeptPictures,LetteringEditor,LetteringLayer,LoraFinderBox,LoraName,LoraStar,PictureSave,PictureSettings,PromptHelperBox,SavedPromptsBox,SeedRow,TagCheckBox,UpscaleBox}.razor, src/DogAI.Core/Images/Images*.cs, src/DogAI.Core/Images/EditSession.cs, src/DogAI.Core/Images/{LoraFinder,PictureUpscale,SavedPicturePrompts}.cs -->
 # Images
 
 **Images** draws pictures from a prompt you write, with the picture model on your own graphics card. What you type is

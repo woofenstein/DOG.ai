@@ -33,7 +33,8 @@ public sealed record UpscaleSource(string Checkpoint, string? Vae, ImagePredicti
         new(made.Checkpoint, made.Vae, made.Prediction, made.Request, made.Image, made.ImageWidth, made.ImageHeight, made.Kind);
 
     /// <summary>From a kept picture read with its image (<see cref="IPictureStore.GetAsync"/>); null when the image was left out.</summary>
-    public static UpscaleSource? Of(Picture kept) => kept.Image is { } image
+    /// <remarks>Null for an edit too (M45): its words are an instruction, and drawing from them would make another picture.</remarks>
+    public static UpscaleSource? Of(Picture kept) => kept.Image is { } image && kept.EditTask is null
         ? new(kept.Checkpoint, kept.Vae, kept.Prediction, kept.ToRequest(), image, kept.ImageWidth, kept.ImageHeight, kept.Kind)
         : null;
 
@@ -50,7 +51,10 @@ public sealed record UpscaleSource(string Checkpoint, string? Vae, ImagePredicti
     /// </summary>
     public string? KindProblem => KindProblemOf(Kind);
 
-    /// <summary>The same for a kept picture's kind (the large view's Upscale button).</summary>
+    /// <summary>Why a saved picture can't be upscaled: it is an edit (M45 step 5b), or its kind can't; null when it can.</summary>
+    public static string? KindProblemOf(Picture kept) => kept.EditTask is not null ? "Edited pictures can’t be upscaled yet." : KindProblemOf(kept.Kind);
+
+    /// <summary>The same for a kept picture's kind.</summary>
     public static string? KindProblemOf(PictureModelKind kind) => PictureKinds.Of(kind) is { } entry
         ? $"Pictures drawn with {entry.Name} can’t be upscaled yet. {ScreenNames.Name(PictureUpscale.RedrawTitle)} is a hires fix, which {entry.Name} doesn’t take."
         : null;

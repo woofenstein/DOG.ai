@@ -1,0 +1,498 @@
+@* The Images section's Edit tab (M45 step 5b): a picture on the left (Before), what a model made of it on the right
+   (After), the words under them where Create's prompt is, and every choice in the side panel. The one screen that ever
+   sends a picture to draw from (EditSession.Request, IImageEngine.EditAsync; a test holds that). What is typed goes out
+   exactly as typed. Pictures, words and results live in EditSession (memory only); a result reaches the disk only through
+   Save, with the pictures it was made from. The page that hosts it (ImagesMake) cancels an edit when Images is left. *@
+@using System.Globalization
+@implements IDisposable
+@inject EditSession Session
+@inject ImagesSession Create
+@inject ImagesMemory Memory
+@inject ImageModelCatalog Catalog
+@inject IImageEngine Card
+@inject IPictureStore Pictures
+@inject EngineManager Engine
+@inject ISettingsStore SettingsStore
+@inject SdServerLocator PictureLocator
+@inject DownloadManager Downloads
+@inject IJSRuntime JS
+@inject EmbeddingServer Search
+@inject DocumentLibrary Library
+@inject Dictation Dict
+@inject CardDoor Door
+
+@if (!_ready)
+{
+    <p class="note">Looking at the picture models…</p>
+}
+else if (_engine is null || _root is null || Way is null)
+{
+    <div class="notice" id="edit-missing"><span><Marked Text="@NothingHere" /></span>
+        <a class="btn" href="@(_engine is null ? ModelsPlaces.Address(ModelsPlaces.Engines) : ModelsPlaces.Address(ModelsPlaces.GetPictures))">Open Models</a></div>
+    @if (_engine is not null && _root is not null)
+    {
+        <ul class="edit-missing-list" id="edit-missing-list">
+            @foreach (var way in EditWays.All)
+            {
+                <li data-missing="@way.Id">@(_tools.Missing(way) ?? $"{way.Name} is ready.")</li>
+            }
+        </ul>
+    }
+}
+else
+{
+    <div class="images-make edit-tab" id="edit-tab">
+        <div class="images-stage edit-stage">
+            <div class="edit-pair">
+                <section class="edit-side" aria-label="Before">
+                    <h3 class="part-label edit-side-head">Before</h3>
+                    <div class="images-picture">
+                        @if (Session.Source is not null)
+                        {
+                            <img id="edit-before" src="@Session.Source.Src" alt="The picture to edit" />
+                        }
+                        else
+                        {
+                            <div class="images-empty" id="edit-empty">
+                                <Icon Name="images" Size="40" />
+                                <button type="button" class="btn primary" id="edit-choose-first" @onclick="() => _picking = Pick.First">Choose a picture…</button>
+                            </div>
+                        }
+                    </div>
+                    @if (Session.Source is not null)
+                    {
+                        <div class="edit-side-foot">
+                            <span class="small" id="edit-before-meta">@EditWords.BeforeMeta(Session.Source)</span>
+                            <button type="button" class="btn" id="edit-choose" disabled="@Session.IsEditing" @onclick="() => _picking = Pick.First">Choose another…</button>
+                        </div>
+                    }
+                </section>
+                <section class="edit-side" aria-label="After">
+                    <h3 class="part-label edit-side-head">After</h3>
+                    <div class="images-picture @(Session.IsEditing ? "drawing" : "")">
+                        @if (Session.IsEditing)
+                        {
+                            <div class="images-empty" id="edit-working"><Icon Name="images" Size="40" /><p>Editing…</p></div>
+                        }
+                        else if (Session.Selected is not null)
+                        {
+                            <img id="edit-after" src="@Session.Selected.Src" alt="@($"Edit {Session.Selected.Number}")" />
+                        }
+                        else
+                        {
+                            <div class="images-empty" id="edit-after-empty"><p>@(Session.Source is null ? "" : "Say what to do below, then press Generate.")</p></div>
+                        }
+                    </div>
+                    @if (Session.Selected is not null && !Session.IsEditing)
+                    {
+                        <div class="edit-side-foot"><span class="small" id="edit-meta">@EditWords.Meta(Session.Selected, Session.Selected.Request.Checkpoint)</span></div>
+                    }
+                </section>
+            </div>
+            @if (Session.Tries.Count > 0)
+            {
+                <div class="images-tries" id="edit-tries" role="list" aria-label="Edited pictures">
+                    @foreach (var t in Session.Tries)
+                    {
+                        var item = t;
+                        <button type="button" class="images-try @(ReferenceEquals(item, Session.Selected) ? "active" : "") @(item.KeptId is null ? "" : "kept")" role="listitem" data-try="@item.Number"
+                                title="@item.Request.Instruction" @onclick="() => Session.Select(item)">
+                            <img src="@item.Src" alt="@($"Edit {item.Number}")" />
+                        </button>
+                    }
+                </div>
+            }
+        </div>
+        @if (Session.Selected is { } shown && !Session.IsEditing)
+        {
+            <div class="images-acts">
+                @if (shown.KeptId is null)
+                {
+                    <button type="button" class="btn primary" id="edit-keep" disabled="@_keeping" @onclick="() => KeepAsync(shown)">Save</button>
+                }
+                else
+                {
+                    <button type="button" class="btn" id="edit-keep" disabled>Saved</button>
+                }
+                <button type="button" class="btn" id="edit-again" title="Makes it the picture to edit" @onclick="() => Again(shown)">Edit this one again</button>
+                <AnimateButton Id="edit-animate" Picture="() => Task.FromResult<byte[]?>(shown.Image)" From="@VideoPanels.FromTry" />
+                <PictureSave Id="edit-save" CleanId="edit-save-clean" Picture="() => Task.FromResult<byte[]?>(shown.Image)" Seed="@shown.Request.Seed"
+                             OnSaved="FileSaved" OnError="error => _error = error" />
+            </div>
+        }
+        @if (EditWords.Worn(Session.Source) is { } worn)
+        {
+            <Hint id="edit-worn">@worn</Hint>
+        }
+        @if (_error is not null)
+        {
+            <div class="notice bad" id="edit-error" role="alert"><span><Marked Text="@_error" /></span></div>
+        }
+        @if (_note is not null && !Session.IsEditing)
+        {
+            <p class="small images-note" id="edit-note" role="status"><Marked Text="@_note" /></p>
+        }
+    </div>
+}
+
+@if (_ready && _engine is not null && _root is not null && Way is not null)
+{
+    <SectionContent SectionName="composer">
+        <div class="images-composer edit-composer" id="edit-composer">
+            <textarea class="field" id="edit-instruction" rows="3" aria-label="What to do with the picture" placeholder="@EditWords.Placeholder(Choices.Task)"
+                      value="@Session.Instruction" @oninput="e => Session.Type(Text(e))"></textarea>
+            @if (Choices.Task == EditTask.NewScene && Way.Family is not null)
+            {
+                <Hint id="edit-krea-style" About="new scenes with this model" Tip="@EditWords.KreaClothes">@EditWords.KreaStyle</Hint>
+            }
+            <div class="images-send">
+                <span class="small images-status" id="edit-status" role="status">@(Session.IsEditing ? Status : null)</span>
+                @if (Session.IsEditing)
+                {
+                    <button type="button" class="btn" id="edit-cancel" @onclick="Session.Cancel">Cancel</button>
+                }
+                else
+                {
+                    <button type="button" class="btn primary" id="edit-go" disabled="@(Stopped is not null || _starting)" title="@(Stopped is null ? null : ScreenNames.Plain(Stopped))" @onclick="GenerateAsync">Generate</button>
+                }
+            </div>
+            @if (!Session.IsEditing && Said is not null)
+            {
+                <p class="small bad-text" id="edit-problems" role="alert"><Marked Text="@Said" /></p>
+            }
+            @if (Session.IsEditing && Guests is not null)
+            {
+                <p class="small" id="edit-guests" role="status">@Guests</p>
+            }
+        </div>
+    </SectionContent>
+
+    <AsideRegion Place="images" Hideable="false" Title="Edit settings">
+        <Fold Id="@EditWords.TaskFold" IconName="outline" Title="@EditWords.Title(EditWords.TaskFold)" Summary="@EditWords.TaskShort(Choices.Task)" Level="4" Class="panel images-fold">
+            <div class="seg edit-tasks" role="group" aria-label="What to do">
+                @foreach (var t in Enum.GetValues<EditTask>())
+                {
+                    var task = t;
+                    <button type="button" id="@($"edit-task-{(task == EditTask.NewScene ? "scene" : "change")}")" class="@(Choices.Task == task ? "active" : "")" aria-pressed="@(Choices.Task == task ? "true" : "false")"
+                            disabled="@Session.IsEditing" @onclick="() => SetAsync(Choices with { Task = task })">@EditWords.TaskName(task)</button>
+                }
+            </div>
+            <Hint id="edit-task-about" About="scenes from a picture" Tip="@(Choices.Task == EditTask.NewScene && Way.MaxSources > 1 ? EditWords.SceneFromPicture : null)">@EditWords.TaskAbout(Choices.Task)</Hint>
+        </Fold>
+
+        <Fold Id="@EditWords.ModelFold" IconName="checkpoint" Title="@EditWords.Title(EditWords.ModelFold)" Summary="@EditWords.ModelName(Way.Kind, Checkpoint?.RelativePath)" Level="4" Class="panel images-fold">
+            <select class="field" id="edit-model-pick" aria-label="Model" disabled="@Session.IsEditing" @onchange="ChooseWay">
+                @foreach (var way in EditWays.All)
+                {
+                    <option value="@way.Id" selected="@(way == Way)" disabled="@(!_tools.Ready(way))">@way.Name@(_tools.Ready(way) ? "" : " (not ready)")</option>
+                }
+            </select>
+            @if (Way.Family is not null)
+            {
+                <label class="field-block">
+                    <span class="field-label">Checkpoint</span>
+                    <select class="field" id="edit-checkpoint" disabled="@Session.IsEditing" @onchange="e => SetAsync(Choices with { Checkpoint = Text(e) })">
+                        @foreach (var c in _tools.CheckpointsFor(Way))
+                        {
+                            <option value="@c.RelativePath" selected="@(c == Checkpoint)">@c.Name</option>
+                        }
+                    </select>
+                </label>
+            }
+            <Hint id="edit-model-about" About="this model" Tip="@EditWords.AboutMore(Way)">@EditWords.About(Way)</Hint>
+            @if (_engineProblem is not null)
+            {
+                <Warn id="edit-engine-problem"><Marked Text="@_engineProblem" /></Warn>
+            }
+            @foreach (var way in EditWays.All.Where(w => !_tools.Ready(w)))
+            {
+                <Hint data-missing="@way.Id">@_tools.Missing(way) <a class="link-text" href="@PlaceFor(way).Address">@PlaceFor(way).Name</a></Hint>
+            }
+        </Fold>
+
+        @if (Way.Family is not null)
+        {
+            <Fold Id="@EditWords.LoraFold" IconName="layers" Title="@EditWords.Title(EditWords.LoraFold)" Summary="@(Lora is null ? "None" : Catalog.NameOf(Lora.Path))" Level="4" Class="panel images-fold images-loras">
+                @if (Lora is not null)
+                {
+                    <LoraChosen Path="@Lora.Path" Missing="@LoraGone" id="edit-lora-chosen" Disabled="@Session.IsEditing" RemoveTitle="Remove" OnRemove="() => SetLoraAsync(null)" />
+                    <label class="images-lora-strength edit-strength"><span class="small strength-label">Strength</span>
+                        <input class="field" id="edit-lora-strength" type="number" step="0.05" min="-5" max="5" disabled="@Session.IsEditing"
+                               value="@Lora.Strength.ToString(CultureInfo.InvariantCulture)" @onchange="StrengthAsync" /></label>
+                }
+                @if (Offered.Count == 0)
+                {
+                    <Hint id="edit-no-lora" About="LoRAs for editing" Tip="@EditWords.NoLoraMore">@EditWords.NoLora(Choices.Task)</Hint>
+                }
+                else if (!Session.IsEditing && (Lora is null || Offered.Count > 1))
+                {
+                    @if (Lora is null)
+                    {
+                        <Hint id="edit-lora-needed">@Way.Name requires one of these to edit a picture.</Hint>
+                    }
+                    <LoraFinderBox Id="edit-finder" Loras="@_tools.Loras" InUse="@LoraInUse" Checkpoint="@Checkpoint?.Verdict" Editing="@Choices.Task"
+                                   PickTitle="@(Lora is null ? "Use this LoRA" : "Use this one instead")" OnPick="e => SetLoraAsync(e.Path)" />
+                }
+            </Fold>
+        }
+
+        @if (EditWords.TakesSecond(Way, Choices.Task))
+        {
+            <Fold Id="@EditWords.SecondFold" IconName="images" Title="@EditWords.Title(EditWords.SecondFold)" Summary="@(Session.Second?.From ?? "None")" Level="4" Class="panel images-fold">
+                @if (Session.Second is not null)
+                {
+                    <div class="edit-second">
+                        <img id="edit-second" src="@Session.Second.Src" alt="The second picture" />
+                        <div class="edit-second-acts">
+                            <span class="small" id="edit-second-meta">@EditWords.BeforeMeta(Session.Second)</span>
+                            <button type="button" class="btn" id="edit-second-remove" disabled="@Session.IsEditing" @onclick="() => Session.HoldSecond(null)">Remove</button>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <button type="button" class="btn" id="edit-second-choose" disabled="@Session.IsEditing" @onclick="() => _picking = Pick.Second">Add a picture…</button>
+                }
+                <Hint id="edit-second-about">@EditWords.SecondAbout</Hint>
+            </Fold>
+        }
+
+        @if (Choices.Task == EditTask.NewScene)
+        {
+            <Fold Id="@EditWords.ShapeFold" IconName="size" Title="@EditWords.Title(EditWords.ShapeFold)" Summary="@Choices.Shape.ToString()" Level="4" Class="panel images-fold">
+                <div class="seg images-shapes" role="group" aria-label="Shape">
+                    @foreach (var s in Enum.GetValues<PictureShape>())
+                    {
+                        var shape = s;
+                        var (w, h) = EditSize.ForScene(shape);
+                        <button type="button" id="@($"edit-shape-{shape.ToString().ToLowerInvariant()}")" class="@(Choices.Shape == shape ? "active" : "")" aria-pressed="@(Choices.Shape == shape ? "true" : "false")"
+                                title="@($"{w} × {h}")" disabled="@Session.IsEditing" @onclick="() => SetAsync(Choices with { Shape = shape })">@shape</button>
+                    }
+                </div>
+            </Fold>
+        }
+
+        <Fold Id="@EditWords.SeedFold" IconName="seed" Title="@EditWords.Title(EditWords.SeedFold)" Summary="@ImagesPanels.SeedSummary(_seed.Mode == SeedMode.New || _seed.Problem is not null ? null : _seed.For(SeedOriginal))" Level="4" Class="panel images-fold">
+            <SeedRow Id="edit-seed" Original="@SeedOriginal" Value="@_seed" ValueChanged="choice => _seed = choice" />
+        </Fold>
+    </AsideRegion>
+}
+
+@if (_picking != Pick.None)
+{
+    <EditPickBox Title="@(_picking == Pick.Second ? "Choose the second picture" : "Choose a picture")" OnPick="Picked" OnClose="() => _picking = Pick.None" />
+}
+
+@code {
+    private enum Pick { None, First, Second }
+
+    private bool _ready, _keeping, _starting, _disposed;
+    private string? _root, _engine, _engineProblem, _error, _note;
+    private EditTools _tools = EditTools.None;
+    private Pick _picking;
+    private SeedChoice _seed = SeedChoice.New;
+    private IJSObjectReference? _module;
+
+    private EditChoices Choices => Memory.Edit;
+
+    /// <summary>The way used: the one picked while it is ready, else the first that is; null when none is.</summary>
+    private EditWay? Way => EditWays.All.FirstOrDefault(w => w.Id == Choices.Way && _tools.Ready(w)) ?? EditWays.All.FirstOrDefault(_tools.Ready);
+
+    private ImageFile? Checkpoint => Way is { Family: not null } way ? _tools.Checkpoint(way, Choices.Checkpoint) ?? _tools.CheckpointsFor(way).FirstOrDefault() : null;
+
+    /// <summary>The LoRAs the finder would list for the task.</summary>
+    private IReadOnlyList<LoraFile> Offered => Checkpoint is { } c ? LoraUses.Offered(_tools.Loras.Where(l => LoraKinds.Fits(l.Facts, c.Verdict)), Catalog, Choices.Task) : [];
+
+    /// <summary>The one LoRA an edit is done with: the one picked for the task, else the only one there is for it.</summary>
+    private LoraUse? Lora => Way?.Family is null ? null : Choices.LoraFor(Choices.Task) ?? (Offered is [var only] ? new LoraUse(only.Path, Catalog.LoraFor(only.Path, only.Facts).Strength) : null);
+
+    private bool LoraGone => Lora is { } l && _tools.Loras.All(f => !string.Equals(f.Path, l.Path, StringComparison.OrdinalIgnoreCase));
+
+    private IReadOnlyCollection<string> LoraInUse => Lora is { } l ? [l.Path] : [];
+
+    private string NothingHere =>
+        _engine is null ? "The picture engine isn’t installed. Install it in " + ScreenNames.Name(ModelsPlaces.EnginesName) + "."
+        : _root is null ? "No models folder is set. Choose one in **Models**."
+        : EditWords.NoneHere + " Get one in " + ScreenNames.Name(ModelsPlaces.GetPicturesName) + ".";
+
+    /// <summary>Where what a way lacks is got: a checkpoint is the owner's own to put in, everything else is a download.</summary>
+    private (string Address, string Name) PlaceFor(EditWay way) => way.Family is not null && _tools.CheckpointsFor(way).Count == 0
+        ? (ModelsPlaces.Address(ModelsPlaces.Pictures), ModelsPlaces.PicturesName) : (ModelsPlaces.Address(ModelsPlaces.GetPictures), ModelsPlaces.GetPicturesName);
+
+    private long SeedOriginal => Session.Offered ?? Session.Selected?.Request.Seed ?? -1;
+
+    /// <summary>What stops Generate and is worth a line under the box.</summary>
+    private string? Said =>
+        Create.IsDrawing ? EditWords.CreateBusy
+        : _seed.Problem ?? (LoraGone && Lora is { } gone ? ImagesPanels.LorasGone([ScreenNames.Value(Catalog.NameOf(gone.Path))]) : null);
+
+    /// <summary>The first thing that stops Generate, or null. What an empty tab says by itself is only on the button.</summary>
+    private string? Stopped =>
+        Said ?? _engineProblem
+        ?? (Session.Source is null ? "Choose a picture first."
+            : string.IsNullOrWhiteSpace(Session.Instruction) ? "Say what to do with the picture first."
+            : Way is { } way ? way.Problems(Request(way)).FirstOrDefault() : EditWords.NoneHere);
+
+    private EditRequest Request(EditWay way) => Session.Request(way, Choices.Task, Choices.Shape, _seed.Mode == SeedMode.New ? -1 : _seed.For(SeedOriginal),
+        Checkpoint is { } c ? ImageModelCatalog.Normalise(c.RelativePath) : null, Lora);
+
+    private string? Status => Session.Progress is { Stage: CardCoordinator.Waiting or CardCoordinator.MakingRoom } p ? PictureWords.Of(p)
+        : Session.Progress is null && Engine.State == EngineState.Loading ? "Waiting for the chat model to finish loading…"
+        : Way is { } way ? EditWords.Doing(Session.Progress, way) : null;
+
+    private string? Guests => Door.PictureHolder is { } holder
+        ? CardGuestWords.MeanwhileFor(holder, Search.OnProcessor, Library.IsIndexing, Dict.IsOn && Dict.Slower is not null) : null;
+
+    private static string Text(ChangeEventArgs e) => e.Value?.ToString() ?? "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        Session.Changed += Refresh;
+        Create.Changed += Refresh;
+        Engine.Changed += Refresh;
+        Memory.Changed += Refresh;
+        Catalog.LoraNotesChanged += Refresh;
+        Downloads.Completed += OnCompleted;
+        _engine = PictureLocator.Find();
+        _engineProblem = _engine is { } exe ? EditWays.Klein4B.EngineProblem(SdServerLocator.TagBeside(exe)) : null;
+        await LookAsync();
+        _ready = true;
+    }
+
+    private async Task LookAsync()
+    {
+        var root = _root = (await SettingsStore.LoadAsync()).ImageFolder();
+        if (root is null) return;
+        var jobs = Downloads.Jobs;
+        _tools = await Task.Run(() => EditTools.Read(root, way => EditDownloadJobs.Arriving(jobs, root, way)));
+    }
+
+    private void OnCompleted(DownloadJob job)
+    {
+        if (!_disposed) _ = InvokeAsync(async () => { await LookAsync(); StateHasChanged(); });
+    }
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    private Task SetAsync(EditChoices next)
+    {
+        _error = null;
+        return Memory.SaveEditAsync(next);
+    }
+
+    private Task ChooseWay(ChangeEventArgs e) => EditWays.All.FirstOrDefault(w => w.Id == Text(e)) is { } way && _tools.Ready(way) ? SetAsync(Choices with { Way = way.Id }) : Task.CompletedTask;
+
+    private Task SetLoraAsync(string? path)
+    {
+        if (path is null) return SetAsync(Choices.With(Choices.Task, null));
+        var facts = _tools.Loras.FirstOrDefault(l => string.Equals(l.Path, path, StringComparison.OrdinalIgnoreCase))?.Facts;
+        return SetAsync(Choices.With(Choices.Task, new LoraUse(ImageModelCatalog.Normalise(path), Catalog.LoraFor(path, facts).Strength)));
+    }
+
+    private Task StrengthAsync(ChangeEventArgs e) =>
+        Lora is { } lora && double.TryParse(Text(e).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var strength)
+            ? SetAsync(Choices.With(Choices.Task, lora with { Strength = Math.Clamp(strength, -5, 5) })) : Task.CompletedTask;
+
+    private void Picked(EditSource source)
+    {
+        var second = _picking == Pick.Second;
+        _picking = Pick.None;
+        _error = _note = null;
+        if (!(second ? Session.HoldSecond(source) : Session.Hold(source))) _error = EditWords.Busy;
+    }
+
+    private void Again(EditTry shown)
+    {
+        _error = _note = null;
+        if (Session.Again(shown)) Session.Type("");
+    }
+
+    private async Task GenerateAsync()
+    {
+        // A second click that arrives before the page has drawn Cancel in Generate's place starts nothing.
+        if (_starting || Session.IsEditing || Stopped is not null || Way is not { } way || _root is not { } root) return;
+        _starting = true;
+        _error = _note = null;
+        var chatWasIn = Engine.IsLoaded;
+        try
+        {
+            var request = Request(way);
+            var model = way.ModelFor(root, Checkpoint?.RelativePath);
+            var made = await Task.Run(() => Session.MakeAsync(Card, model, request));
+            _note = $"Edited in {ImagesPanels.Seconds(made.Took)}." + (chatWasIn && Engine.State == EngineState.Resting ? " DOG.ai set the chat model aside to make room. It loads again with your next message." : "");
+        }
+        catch (OperationCanceledException)
+        {
+            _note = "Canceled.";
+        }
+        catch (Exception e) when (e is ImageEngineException or InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            _error = e.Message;
+        }
+        finally
+        {
+            _starting = false;
+        }
+    }
+
+    /// <summary>Saves the edit with the pictures it was made from, and a small preview made here in the page. A preview that can't be made is left out.</summary>
+    private async Task KeepAsync(EditTry shown)
+    {
+        _keeping = true;
+        _error = null;
+        try
+        {
+            var picture = shown.ToKeep();
+            try
+            {
+                var (w, h) = PicturePreview.SizeFor(shown.ImageWidth, shown.ImageHeight);
+                _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/DogAI.UI/js/pictures.js");
+                var preview = PicturePreview.Plain(await _module.InvokeAsync<byte[]>("toPreview", shown.Src, w, h));
+                if (PicturePreview.Problem(preview, shown.ImageWidth, shown.ImageHeight) is null) picture.Preview = preview;
+            }
+            catch (JSException)
+            {
+            }
+            var row = await Pictures.AddAsync(picture);
+            Session.Kept(shown, row.Id);
+            _note = "Saved to **Saved pictures**.";
+        }
+        catch (InvalidOperationException e)
+        {
+            _error = "The picture couldn’t be saved: " + e.Message;
+        }
+        finally
+        {
+            _keeping = false;
+        }
+    }
+
+    private void FileSaved(string name)
+    {
+        _error = null;
+        _note = "Saved as " + name + ".";
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Session.Changed -= Refresh;
+        Create.Changed -= Refresh;
+        Engine.Changed -= Refresh;
+        Memory.Changed -= Refresh;
+        Catalog.LoraNotesChanged -= Refresh;
+        Downloads.Completed -= OnCompleted;
+        if (_module is not null) _ = DropAsync(_module);
+    }
+
+    private static async Task DropAsync(IJSObjectReference module)
+    {
+        try
+        {
+            await module.DisposeAsync();
+        }
+        catch (Exception e) when (e is JSException or JSDisconnectedException or ObjectDisposedException or TaskCanceledException)
+        {
+        }
+    }
+}

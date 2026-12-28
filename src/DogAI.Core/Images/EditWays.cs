@@ -90,7 +90,7 @@ public sealed record EditWay(
             return problems;
         }
         if (!ImageRequest.IsSafeRelativePath(request.Checkpoint)) problems.Add($"Choose a {Name} checkpoint first.");
-        if (request.Lora is null) problems.Add($"Changing a picture with {Name} requires a LoRA made for editing. Choose one first.");
+        if (request.Lora is null) problems.Add($"{Name} requires a LoRA made for editing. Choose one first.");
         if (ByScript && request.Instruction.Contains("<image:", StringComparison.OrdinalIgnoreCase)) problems.Add("Take “<image:” out of the words. The picture engine reads it as a sign of its own.");
         return problems;
     }

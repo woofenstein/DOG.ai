@@ -221,8 +221,9 @@ public sealed class EditTests : IDisposable
         Assert.Single(Regex.Matches(files.Single(f => f.Key.EndsWith("SdApi.cs")).Value, "\\[\"ref_images\"\\]"));
         Assert.Equal(["EditScript.cs"], Naming("\\[\"ref0\"\\]"));
         Assert.Equal(["SdApi.cs"], Naming("EditScript\\.Body|[^.]EditBody\\(request, seed\\)"));
-        // No screen asks for an edit yet (step 5b's tab will, and only it).
-        Assert.DoesNotContain(files, f => f.Key.EndsWith(".razor") && f.Value.Contains("EditRequest"));
+        // One screen asks for an edit, the Edit tab (step 5b), and it asks through its session, the one caller of the engine's edit.
+        Assert.Equal(["EditTab.razor"], files.Where(f => f.Key.EndsWith(".razor") && (f.Value.Contains("EditRequest") || f.Value.Contains("EditAsync(Card") || f.Value.Contains("Session.MakeAsync(Card, model, request)") && f.Value.Contains("EditSession Session"))).Select(f => Path.GetFileName(f.Key)));
+        Assert.Equal(["EditSession.cs"], Naming("engine\\.EditAsync\\("));
     }
 
     [Fact]
@@ -426,6 +427,6 @@ public sealed class EditTests : IDisposable
         await again.LoadAsync();
         Assert.Equal(LoraUseFor.ChangingAPicture, again.UsedForOf("ink.safetensors", facts));
         // The one finder every place that draws uses leaves such LoRAs out.
-        Assert.Contains("LoraUses.Offered(fitting, Catalog)", File.ReadAllText(Path.Combine(TestPaths.Repo, "src", "DogAI.UI", "Components", "Images", "LoraFinderBox.razor")));
+        Assert.Contains("LoraUses.Offered(fitting, Catalog, Editing)", File.ReadAllText(Path.Combine(TestPaths.Repo, "src", "DogAI.UI", "Components", "Images", "LoraFinderBox.razor")));
     }
 }

@@ -1,7 +1,9 @@
 # DOG.ai (Dynamic Output Generator) — Build Plan
 
-## Status (updated 2026-12-27)
+## Status (updated 2026-12-28)
 
+- **M45 step 5b, the Edit tab, finished 2026-12-28.** Results: "M45 › Step 5b: results". Images has Create | Edit | Saved pictures, **Edit…** stands beside **Animate…** everywhere, Models has the editing downloads, deletes and **Used for**, and each of the three ways was drawn from the app. **Next: step 6, Finish.** It draws and downloads, so it needs the owner's yes for both. Still open: the owner's judgment of this step's contact sheets (`D:\dogai-b-data\m45edit\sheets`), of step 4's (`D:\dogai-b-data\m45s4\sheets`) and of step 5a's (`D:\dogai-b-data\m45s5\sheets`); a real download of the Krea 2, Moss and editing files; any other PC.
+  - *Guide:* not changed but for the `covers:` and `sources:` lines of `images.md` (needed by `GuideTests`); a line added under "Guide changes waiting". *The owner's folders:* `D:\dogai-additionals` and `D:\DOG.ai` not used; nothing of the owner's is in the repo. Nothing downloaded. *Scratch:* `D:\dogai-b-data\m45edit`.
 - **M45 step 5a, editing a picture in Core, storage and engine, finished 2026-12-27 (no screen).** Results: "M45 › Step 5a: results". The three ways (fast Qwen-Image-Edit-2511, FLUX.2 klein 4B, Krea 2 with its editing LoRAs) draw the trial's pictures again byte for byte through DOG.ai's own code, a kept edit keeps the pictures it was made from, and the memory lines are measured. **Next: step 5b, the Edit tab.** It draws (each way from the app), so it needs the owner's yes for that session. Still open: the owner's judgment of step 4's contact sheets (`D:\dogai-b-data\m45s4\sheets`) and of this step's two (`D:\dogai-b-data\m45s5\sheets`), a real download of the Krea 2 and Moss shared files and of the editing files, any other PC.
   - *Guide:* not changed; one line added under "Guide changes waiting" (Images). *The owner's folders:* `D:\dogai-additionals` and `D:\DOG.ai` not written; no name, prompt or trigger word of the owner's is in the repo. Nothing downloaded. *Scratch:* `D:\dogai-b-data\m45s5` (hard links, `run.ps1`, the queues `q1.sh` to `q4.sh`, `smoke.ps1`, `t.sh` for the tests in eight parts, `runs`, `sheets`).
 - **M45 step 2, the editing trial, finished 2026-12-27 (no app code).** Results and steps 5a, 5b and 6 in detail: "M45 › Step 2: results". **The owner decided: build fast Qwen-Image-Edit-2511, FLUX.2 klein 4B, and Krea 2 with its General Edit and Identity Edit LoRAs.** Step 5 is two sessions now. Step 5a followed the same day. Still open: the owner’s judgment of step 4’s contact sheets (`D:\dogai-b-data\m45s4\sheets`), a real download of the Krea 2 and Moss shared files, any other PC. Scratch kept: `D:\dogai-b-data\m45e` and the models in `D:\dogai-b-data\m45\models`, which step 5a needs.
@@ -533,6 +535,7 @@
   - *Guide:* nothing to log (no screen changed).
   - *Left unchecked:* from the wording changes of 2026-11-22, still: the other five looks, the Memory panel's label, the "Summarizing…" status, the "Canceled." notes and the star's titles in the app (they need a chat with a model; not reached in this step).
 - **Guide changes waiting** (owner's rule, 2026-11-21: logged here, made only when the owner asks; see `CLAUDE.md` "How the guide is kept"). **Pruned 2026-12-18:** nothing is waiting. `pwsh tools/guide-stale.ps1` says every guide page, guide picture and tour picture is current, after the M44 update (words, 49 guide pictures, 28 tour pictures, the install pictures from a real first start, the earlier-looks section removed). The older per-page entries (M28 to M43) were removed; they are in git history before this commit. A step that changes a screen adds a line per page, picture or "tour: <shot>" here again.
+  - **2026-12-28 (M45 step 5b, the Edit tab):** `images.md`: the **Edit** tab (change a picture or put its person in a new scene, the three models, a second picture, LoRAs for editing, **Edit this one again**), **Edit…** on a picture, a saved edit's instruction and **Made from**, no **Upscale…** for an edit; every picture of the Images page shows the old two tabs. `models.md`: **For editing pictures** and **Krea 2 for editing** in **Get models › Pictures**, their rows and deletes in **Installed › Pictures**, **Used for** in a Krea 2 LoRA's **Settings**. `characters.md`, `stories.md`, `general-chat.md`: **Edit…** beside **Animate…** (only on a PC with a model that can edit; the guide's made-up folder has none). Tour: `images-make`, `images-words`, `kept-picture`, `lettering` (the tab row; **Edit…**, since the tour's models include FLUX.2 klein 4B), `character-page`, `personas` (**Edit…**), `get-pictures`, `pictures-here`, `get-anima`. The other pages and shots `guide-stale.ps1` lists share a changed source and show nothing new.
   - **2026-12-27 (M45 step 5a, editing):** `images.md`: a Krea 2 LoRA made for changing pictures isn’t in **Create**’s LoRA list (nor in the other places that pick one). No picture or tour shot changes. Step 5b adds the Edit tab.
   - **2026-12-27 (M45 step 4, Krea 2 and Moss checkpoints):** `models.md`: the two groups in **Get models › Pictures** with their shared files and what they require (12 GB of the card, 30 GB of memory), their rows and shared files in **Installed › Pictures**, their cards (family, guidance 1, "Beta"), LoRAs that work only with their own family; pictures `get-anima` and any that shows the end of **Get models › Pictures**. `images.md`: these checkpoints read sentences, what **Create** hides for them, Moss at most ×1.5, the chat model always set aside; a picture only where a checkpoint list is open. The other pages, pictures and tour shots `guide-stale.ps1` lists share a changed source and show nothing new without such a file on the PC.
   - **2026-12-22 (reading stories aloud):** `characters.md` and its `personas` picture (a persona's **Your voice in adventures**); `stories.md` (**Name every speaker** in the setup's World and style, your voice in adventures, the setup picture of that tab if there is one); `voice.md` (a click in the text while it is read, the lines you type read first, **Stop reading** also while a reply is read as it is written); tour: `personas`. The other pages and pictures `guide-stale.ps1` lists share a changed source and show nothing new from this change (the privacy, lock screen and picture maker ones come from the uncommitted work of 2026-12-18 and were not looked at).
@@ -1732,8 +1735,8 @@ Possible later additions, not planned: **bring the user guide up to date** (the 
 | 3 | **Core, storage and engine**. Done 2026-12-27, without drawing | Opus 5.6, high |
 | 4 | **Screens: drawing**. Done 2026-12-27: built, measured in the app, turned on | Opus 5.6, medium |
 | 5a | **Editing: Core, storage and engine** (no screen). Done 2026-12-27 | Opus 5.6, high |
-| 5b | **Editing: the Edit tab**. Next | Opus 5.6, medium |
-| 6 | **Finish** | Opus 5.6, medium |
+| 5b | **Editing: the Edit tab**. Done 2026-12-28 | Opus 5.6, medium |
+| 6 | **Finish**. Next | Opus 5.6, medium |
 
 ### Step 1: results (2026-12-27; stopped by the owner)
 
@@ -1822,6 +1825,31 @@ Step 5 is two sessions: a new model, a script, a migration and a new tab are mor
 #### Step 6: Finish (Opus 5.6, medium)
 
 Recorded requests compared with M44's build (every other picture and clip byte for byte the same; no `ref_images` outside the Edit tab); the leak check with source pictures (chosen and dropped, used and not saved, saved, saved and removed; plain and locked); the upgrade, plain and locked; `CLAUDE.md`'s short map; a real download of the Krea 2 and Moss shared files and of the editing files, with the owner's yes.
+
+### Step 5b: results (2026-12-28)
+
+**The Edit tab is in, and each way drew from the app** (DOG.ai's window open, the watchdog alive in every run, the engine told 19.0 to 19.2 GB each time):
+
+| Way | First edit | Next edits | Put back from **Saved pictures** with **Same seed** | Card at its peak | Least left to commit |
+|---|---|---|---|---|---|
+| FLUX.2 klein 4B | 21 s | 3 to 5 s | the same picture | 12.1 GB | 42 GB |
+| Qwen-Image-Edit-2511 | 36 s (57 to 73 s when its files come from the disk) | 13 to 22 s | the same picture (made from two) | 21.4 GB | 17 GB |
+| Krea 2 (FP8) | 60 s | 21 s | the same picture | 20.7 GB | 27 GB |
+
+**Built as planned, with these differences:**
+
+- **The second picture is offered only under "Change this picture".** The trial tried two pictures only that way (a person put into the first picture's scene). For a new scene an ⓘ says how to do the same thing. *The owner can change this.*
+- **Create waits while a picture is edited, and the other way round,** and says so. An edit goes on when the tab changes; leaving Images cancels it.
+- A picture from a file is made at most 2,048 px on its long side. A saved picture goes as it is.
+- The choices (model, task, shape, checkpoint, a LoRA per task) are remembered; words, pictures and edits not saved are gone when DOG.ai closes.
+
+**Found by the app runs and fixed:** **Installed › Pictures** went down on every PC, because two lists there used the same key (a test holds it now); the tab's missing-model lines said each name twice.
+
+**Looked at** in Workbench dark at 1,400 and 700 px: the empty tab, choosing, ready, a result, two pictures, a new scene, edited three times, put back, Krea 2 with and without a LoRA, no model and an incomplete one, the side panel as a drawer, a saved edit, both downloads, installed, the delete, **Used for**. **Edit…** was pressed from Create, **Saved pictures**, a character's and a persona's portrait and a story picture.
+
+*Checked:* the build and every test (2,739, in eight parts at once).
+
+**Not checked:** a real download; any other PC; Qwen-Image-Edit beside another program with less than 11.9 GB of the card free; the 46 GB line for editing with a checkpoint over 20 GB; **Edit…** from a General or character chat's picture (the story's component). One full test run stood still in its first part while the app runs used the PC; the same part passed three times afterwards, and which test it was is not known.
 
 ### Step 5a: results (2026-12-27)
 

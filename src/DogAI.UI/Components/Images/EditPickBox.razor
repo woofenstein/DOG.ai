@@ -1,0 +1,138 @@
+@* "Choose a picture…" on the Edit tab (M45 step 5b): a file, the picture shown on the Create tab, or a saved one. A file is
+   opened by the page only (attach.js pickPicture), never by C#. What was picked is handed to the tab, in memory. *@
+@implements IDisposable
+@inject IPictureStore Pictures
+@inject ImagesSession Create
+@inject IJSRuntime JS
+
+<Modal Title="@Title" Class="wide" OnClose="OnClose">
+    <div class="edit-pick" id="edit-pick">
+        <div class="row">
+            <button type="button" class="btn primary" id="edit-from-file" disabled="@_busy" title="@ComposerPictures.Kinds" @onclick="FromFileAsync">Choose a file…</button>
+            <button type="button" class="btn" id="edit-from-create" disabled="@(_busy || Create.Selected is null)" title="@(Create.Selected is null ? "There’s no picture on Create yet" : null)" @onclick="FromCreateAsync">Use the picture on Create</button>
+            <input type="file" class="edit-file" accept="@ComposerPictures.Accept" hidden @ref="_file" />
+        </div>
+        @if (_problem is not null)
+        {
+            <div class="notice bad" id="edit-pick-error" role="alert"><span><Marked Text="@_problem" /></span></div>
+        }
+        <h4 class="part-label">Saved pictures</h4>
+        @if (!_loaded)
+        {
+            <p class="note">Reading the saved pictures…</p>
+        }
+        else if (_items.Count == 0)
+        {
+            <Hint id="edit-pick-none">You have no saved pictures yet.</Hint>
+        }
+        else
+        {
+            <div class="kept-grid edit-pick-grid" id="edit-pick-grid" role="list" aria-label="Saved pictures">
+                @foreach (var p in _items)
+                {
+                    var item = p;
+                    <button type="button" class="kept-item" role="listitem" data-picture="@item.Id" disabled="@_busy" title="@(item.Prompt.Length <= 200 ? item.Prompt : item.Prompt[..200] + "…")" @onclick="() => FromSavedAsync(item)">
+                        @if (_src.TryGetValue(item.Id, out var src))
+                        {
+                            <img src="@src" alt="@($"Saved picture {item.Id}")" loading="lazy" />
+                        }
+                        else
+                        {
+                            <span class="kept-noprev small">No preview</span>
+                        }
+                    </button>
+                }
+            </div>
+            @if (_more)
+            {
+                <button type="button" class="btn" id="edit-pick-more" disabled="@_busy" @onclick="LoadAsync">Show more</button>
+            }
+        }
+    </div>
+</Modal>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Choose a picture";
+    [Parameter, EditorRequired] public EventCallback<EditSource> OnPick { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private readonly List<Picture> _items = [];
+    private readonly Dictionary<long, string> _src = [];
+    private ElementReference _file;
+    private IJSObjectReference? _attach;
+    private bool _busy, _loaded, _more, _gone;
+    private string? _problem;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            var page = await Pictures.PageAsync(PictureQuery.Images(skip: _items.Count));
+            foreach (var p in page.Pictures.Where(p => _items.All(i => i.Id != p.Id)))
+            {
+                if (p.Preview is { } preview) _src[p.Id] = "data:image/webp;base64," + Convert.ToBase64String(preview);
+                p.Preview = null; // the address holds it now
+                _items.Add(p);
+            }
+            _more = page.HasMore;
+        }
+        catch (Exception e) when (e is InvalidOperationException or IOException)
+        {
+            _problem = "The saved pictures couldn’t be read: " + e.Message;
+        }
+        _loaded = true;
+    }
+
+    private Task FromCreateAsync() => TakeAsync(m => EditSources.OfAsync(m, Create.Selected?.Image, EditWords.FromCreate));
+
+    private Task FromSavedAsync(Picture picture) =>
+        TakeAsync(async m => await EditSources.OfAsync(m, await Pictures.ImageAsync(picture.Id), EditWords.FromSaved, picture.EditTask is null ? 0 : 1));
+
+    private Task FromFileAsync() => TakeAsync(async m =>
+    {
+        var bytes = await m.InvokeAsync<byte[]?>("pickPicture", TimeSpan.FromHours(1), [_file, EditPicture.MadeSide, EditPicture.MadeQuality, ComposerPictures.MaxFileBytes]);
+        return bytes is null ? (null, null) : EditSource.Of(bytes, EditWords.FromFile); // nothing chosen: nothing to say
+    });
+
+    private async Task TakeAsync(Func<IJSObjectReference, Task<(EditSource? Source, string? Problem)>> make)
+    {
+        if (_busy) return;
+        _busy = true;
+        _problem = null;
+        try
+        {
+            _attach ??= await JS.InvokeAsync<IJSObjectReference>("import", EditSources.Module);
+            var (source, problem) = await make(_attach);
+            if (_gone) return;
+            if (source is not null) await OnPick.InvokeAsync(source);
+            else _problem = problem;
+        }
+        catch (Exception e) when (e is JSException or TaskCanceledException)
+        {
+            _problem = "That picture couldn’t be read.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        _gone = true;
+        if (_attach is not null) _ = DropAsync(_attach);
+    }
+
+    private static async Task DropAsync(IJSObjectReference module)
+    {
+        try
+        {
+            await module.DisposeAsync();
+        }
+        catch (Exception e) when (e is JSException or JSDisconnectedException or ObjectDisposedException or TaskCanceledException)
+        {
+        }
+    }
+}

@@ -1,0 +1,297 @@
+@* What a way to edit pictures brings of its own (M45 step 5b): Qwen-Image-Edit-2511's set, or the part Krea 2 needs only
+   for editing. In Get models › Pictures it downloads the files (one pinned job; a file another picture model already has
+   is copied instead), and on Installed › Pictures (Here) it lists and deletes them. FamilyShared's twin for editing: while
+   these are missing every checkpoint draws as always. Looking reads headers and, once per file, checksums. *@
+@implements IDisposable
+@inject DownloadManager Downloads
+@inject OnlineGate Gate
+@inject HuggingFaceClient Hf
+@inject ISettingsStore SettingsStore
+@inject CardCoordinator Card
+@inject IDesktopShell Desktop
+@inject ModelsContext Ctx
+
+@if (!Here)
+{
+    <div class="model kind-set" id="@($"edit-{Way.Id}")" data-state="@State">
+        <div class="li-text">
+            <div class="model-name">@EditWords.DownloadTitle(Way)</div>
+            <div class="model-meta">@EditWords.DownloadBlurb(Way)</div>
+            @if (_own is not null)
+            {
+                <div class="model-meta" id="@($"edit-{Way.Id}-size")">@EditWords.SizeLine(Way, ToGet, _copyable)</div>
+            }
+            @if (Way.Model?.Tried is { } tried)
+            {
+                <div class="model-meta kind-counts">@tried</div>
+            }
+            <div class="small video-fit @(Ctx.Measured && !EditWords.Offered(Way, CardBytes) ? "bad-text" : "")" id="@($"edit-{Way.Id}-fit")">@(Ctx.Measured ? EditWords.FitText(Way, CardBytes) : "Measuring this PC…")</div>
+            @if (Ctx.Measured && EditWords.RamWarning(Way, Ctx.Hardware.RamTotalBytes) is { } ram)
+            {
+                <Warn id="@($"edit-{Way.Id}-ram")">@ram</Warn>
+            }
+            @if (Job is not null && DownloadProgress.Why(Job) is { } why)
+            {
+                <div class="notice @(Job.Status == DownloadStatus.Failed ? "bad" : "")" id="@($"edit-{Way.Id}-why")" role="@(Job.Status == DownloadStatus.Failed ? "alert" : null)"><span><Marked Text="@why" /></span></div>
+            }
+        </div>
+        <div class="actions">
+            @if (Job is not null)
+            {
+                <DownloadProgress Job="Job" Id="@($"edit-{Way.Id}-again")" />
+            }
+            else if (State == "ready")
+            {
+                <span class="chip" id="@($"edit-{Way.Id}-installed")">Installed</span>
+            }
+            else if (Ctx.Measured && !EditWords.Offered(Way, CardBytes))
+            {
+                <span class="chip" id="@($"edit-{Way.Id}-not-offered")">Not offered on this PC</span>
+            }
+            else
+            {
+                <button class="btn primary" id="@($"edit-{Way.Id}-download")" disabled="@(DownloadOff is not null)" title="@DownloadOff" @onclick="DownloadAsync">
+                    @(_starting ? "Starting…" : EditWords.DownloadLabel(Way, ToGet, _copyable))
+                </button>
+            }
+        </div>
+        <ul class="video-files" id="@($"edit-{Way.Id}-files")">
+            @foreach (var f in EditWords.OwnFiles(Way))
+            {
+                var found = _own?.FirstOrDefault(x => x.Role == f.Role);
+                <li data-role="@KindDownloads.RoleId(f.Role)" data-status="@(found?.State.ToString().ToLowerInvariant() ?? "reading")">
+                    <span class="video-file-name"><b>@PictureKindDownloads.TitleOf(f.Role)</b> · @f.FileName</span>
+                    <span class="video-file-meta">@Sizes.Gb(f.Bytes) · Hugging Face @f.Repo · @f.Licence@(found is null ? "" : " · " + PictureKindDownloads.StatusWord(found.State))</span>
+                </li>
+            }
+        </ul>
+        @if (Wrong.Count > 0)
+        {
+            <div class="notice bad" id="@($"edit-{Way.Id}-wrong")"><span><Marked Text="@WrongLine" /> Delete it in <a class="link-text" href="@ModelsPlaces.Address(ModelsPlaces.Pictures)">@ModelsPlaces.PicturesName</a>, then download again.</span></div>
+        }
+        @if (_note is not null)
+        {
+            <p class="small" id="@($"edit-{Way.Id}-note")" role="status">@_note</p>
+        }
+    </div>
+}
+else if (State is not ("none" or "reading"))
+{
+    <section class="group" id="@($"edit-here-{Way.Id}")">
+        <h3 class="group-title">@EditWords.DownloadTitle(Way)</h3>
+        <div class="models">
+            <div class="model kind-here" data-state="@State">
+                <div class="li-text">
+                    <div class="model-name">@EditWords.DownloadTitle(Way)</div>
+                    <p class="model-meta" id="@($"edit-here-{Way.Id}-state")">@EditWords.StateLine(Way, _own!)</p>
+                    <ul class="video-files" id="@($"edit-here-{Way.Id}-files")">
+                        @foreach (var f in _own!)
+                        {
+                            var file = f;
+                            <li data-role="@KindDownloads.RoleId(file.Role)" data-status="@file.State.ToString().ToLowerInvariant()">
+                                <span class="video-file-name"><b>@PictureKindDownloads.TitleOf(file.Role)</b> · @Path.GetFileName(file.FullPath)@(file.Size > 0 ? " · " + Sizes.Gb(file.Size) : "") · @EditWords.HereWord(file.State)</span>
+                                <span class="video-file-meta">@PictureKindDownloads.AboutOf(file.Role)</span>
+                                @if (file.State == PictureKindFileState.Wrong || file.Unusual)
+                                {
+                                    <span class="small @(file.State == PictureKindFileState.Wrong ? "bad-text" : "")" role="@(file.State == PictureKindFileState.Wrong ? "alert" : null)"><Marked Text="@file.Note" /></span>
+                                }
+                            </li>
+                        }
+                    </ul>
+                </div>
+                <div class="actions">
+                    @if (AnyThere)
+                    {
+                        <button class="btn danger" id="@($"edit-here-{Way.Id}-delete")" disabled="@(DeleteBlocked is not null || _busy)" @onclick="() => _confirm = true">Delete…</button>
+                    }
+                    <button class="btn" id="@($"edit-here-{Way.Id}-folder")" @onclick="OpenFolder">Open folder</button>
+                </div>
+                @if (AnyThere && DeleteBlocked is not null)
+                {
+                    <p class="small" id="@($"edit-here-{Way.Id}-delete-why")">@DeleteBlocked</p>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+@if (_error is not null)
+{
+    <div class="notice bad" id="@($"edit-{Way.Id}-error")" role="alert"><span><Marked Text="@_error" /></span></div>
+}
+
+@if (_confirm && _own is not null && _root is not null)
+{
+    <Modal Title="@($"Delete {EditWords.DownloadTitle(Way)}?")" OnClose="() => _confirm = false">
+        <div id="edit-delete-confirm">
+            <p>This permanently deletes @(_own.Count == 1 ? "its file" : "its files") (@Sizes.Gb(_own.Sum(f => f.Size))) from <b>@EditWayLibrary.FolderOf(_root, Way)</b>. @(_own.Count == 1 ? "It doesn’t" : "They don’t") go to the Recycle Bin. @EditWords.DeleteAbout(Way)</p>
+            <div class="row end">
+                <button class="btn" id="edit-delete-no" @onclick="() => _confirm = false">Cancel</button>
+                <button class="btn danger" id="edit-delete-yes" @onclick="DeleteAsync">Delete</button>
+            </div>
+        </div>
+    </Modal>
+}
+
+@code {
+    [Parameter, EditorRequired] public EditWay Way { get; set; } = null!;
+
+    /// <summary>Installed › Pictures: list and delete. Otherwise Get models › Pictures: download.</summary>
+    [Parameter] public bool Here { get; set; }
+
+    private string? _root, _error, _note, _shown;
+    private IReadOnlyList<PictureKindFileFound>? _own;
+    private IReadOnlyList<PictureFileRole> _copyable = [];
+    private bool _starting, _busy, _confirm;
+
+    private long? CardBytes => Ctx.Hardware.MainGpu?.TotalBytes;
+    private DownloadJob? Job => EditDownloadJobs.Unfinished(Downloads.Jobs, _root, Way);
+    private bool AnyThere => _own?.Any(f => f.State is PictureKindFileState.Ready or PictureKindFileState.Wrong) == true;
+    private IReadOnlyList<PictureKindFileFound> Wrong => [.. (_own ?? []).Where(f => f.State == PictureKindFileState.Wrong)];
+    private IReadOnlyList<PictureFileRole> ToGet => [.. (_own ?? []).Where(f => f.State == PictureKindFileState.Missing).Select(f => f.Role)];
+
+    private string State => _own is null ? "reading"
+        : _own.All(f => f.State == PictureKindFileState.Ready) ? "ready"
+        : _own.Any(f => f.State == PictureKindFileState.Arriving) ? "arriving"
+        : AnyThere ? "incomplete" : "none";
+
+    private string WrongLine => $"{ScreenNames.Value(Path.GetFileName(Wrong[0].FullPath))} isn’t the right file. {Wrong[0].Note}";
+
+    /// <summary>Why the Download button is off, or null: a wrong file is deleted first; a download needs the connection, a copy does not.</summary>
+    private string? DownloadOff =>
+        _starting || _own is null || _root is null ? ""
+        : Wrong.Count > 0 ? "Delete the file that isn’t the right one first"
+        : !Gate.IsOnline && !ToGet.All(_copyable.Contains) ? "Go online to download"
+        : null;
+
+    private string? DeleteBlocked => Card.IsBusy ? EditWords.DeleteWhileDrawing : Job is not null ? EditWords.DeleteWhileDownloading(Way) : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Downloads.Changed += OnDownloadsChanged;
+        Downloads.Completed += OnCompleted;
+        Gate.Changed += Refresh;
+        Card.Changed += Refresh;
+        Ctx.Changed += OnContext;
+        await ScanAsync();
+    }
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    /// <summary>Measured again: the folder is read again too, for files deleted outside DOG.ai.</summary>
+    private void OnContext() => InvokeAsync(ScanAsync);
+
+    private string Now() => string.Join(",", EditDownloadJobs.Arriving(Downloads.Jobs, _root, Way)) + (Job is null ? "" : "+");
+
+    private void OnDownloadsChanged()
+    {
+        if (Now() != _shown) _ = InvokeAsync(ScanAsync);
+        else Refresh();
+    }
+
+    // Any picture download may bring a file this one could copy.
+    private void OnCompleted(DownloadJob job) => _ = InvokeAsync(ScanAsync);
+
+    /// <summary>Reads the folder again (Look again on the page above calls it too).</summary>
+    public async Task ScanAsync()
+    {
+        _root = (await SettingsStore.LoadAsync()).ImageFolder();
+        var root = _root;
+        _shown = Now();
+        var arriving = EditDownloadJobs.Arriving(Downloads.Jobs, root, Way);
+        var own = EditWords.OwnFiles(Way).Select(f => f.Role).ToHashSet();
+        if (root is null) return;
+        (_own, _copyable) = await Task.Run(() =>
+        {
+            var look = EditWayLibrary.Look(root, Way, arriving);
+            return ((IReadOnlyList<PictureKindFileFound>)[.. look.Files.Where(f => own.Contains(f.Role))], (IReadOnlyList<PictureFileRole>)[.. EditWayLibrary.Copyable(look).Where(own.Contains)]);
+        });
+        StateHasChanged();
+    }
+
+    private async Task DownloadAsync()
+    {
+        _error = _note = null;
+        if (_root is not { } root || _own is null || Wrong.Count > 0) return;
+        _starting = true;
+        try
+        {
+            // A copy that fails (the disk, or the file there changed) leaves its role among those to download.
+            var copied = _copyable.Count == 0 ? [] : await Task.Run(() => EditWayLibrary.CopyShared(root, Way));
+            var roles = ToGet.Except(copied).ToList();
+            if (roles.Count == 0)
+            {
+                _note = "Copied. Everything is here now.";
+                await ScanAsync();
+                return;
+            }
+            var listings = new Dictionary<string, IReadOnlyList<RemoteFile>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var repo in EditDownloadJobs.ReposFor(Way, roles)) listings[repo] = await Hf.FilesAsync(repo);
+            var job = EditDownloadJobs.Build(root, Way, roles, listings);
+            // A finished or failed download of the files is cleared from the list, so they can be fetched again.
+            foreach (var old in Downloads.Jobs.Where(j => EditDownloadJobs.IsOf(j, Way) && j.Status is DownloadStatus.Done or DownloadStatus.Failed).ToList())
+                await Downloads.RemoveAsync(old.Id);
+            Directory.CreateDirectory(EditWayLibrary.FolderOf(root, Way));
+            await Downloads.EnqueueAsync(job);
+            await ScanAsync();
+        }
+        catch (Exception e) when (e is DownloadRefusedException or HubException or HttpRequestException or OfflineException or IOException or UnauthorizedAccessException)
+        {
+            _error = e is HttpRequestException ? "Couldn’t reach Hugging Face: " + e.Message : e.Message;
+            await ScanAsync();
+        }
+        finally
+        {
+            _starting = false;
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        _confirm = false;
+        _error = _note = null;
+        if (_root is not { } root) return;
+        if (DeleteBlocked is { } why)
+        {
+            _error = why;
+            return;
+        }
+        _busy = true;
+        try
+        {
+            // The picture engine holds the files open while it runs this model: it is let go first.
+            if (Card.IsRunning && Card.Model?.Kind == Way.Kind) await Card.ReleaseAsync();
+            _error = await Task.Run(() => EditWayLibrary.Delete(root, Way));
+        }
+        finally
+        {
+            _busy = false;
+        }
+        await ScanAsync();
+    }
+
+    private void OpenFolder()
+    {
+        if (_root is null) return;
+        _error = null;
+        try
+        {
+            var folder = EditWayLibrary.FolderOf(_root, Way);
+            Directory.CreateDirectory(folder);
+            Desktop.OpenFolder(folder);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _error = "Couldn’t create the folder: " + e.Message;
+        }
+    }
+
+    public void Dispose()
+    {
+        Downloads.Changed -= OnDownloadsChanged;
+        Downloads.Completed -= OnCompleted;
+        Gate.Changed -= Refresh;
+        Card.Changed -= Refresh;
+        Ctx.Changed -= OnContext;
+    }
+}

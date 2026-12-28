@@ -139,6 +139,8 @@ public class ScreenNamesTests
         ["Speech"] = "Images › Make, the Bubbles row under Prompt for a checkpoint trained on tags (BubbleRoom.Name, built in code)",
         ["Thought"] = "Images › Make, the Bubbles row under Prompt for a checkpoint trained on tags (BubbleRoom.Name, built in code)",
         ["Update"] = "Models › Engines, the picture engine's button while DOG.ai's copy is another build than the pin (PictureEngineBox, the label is built in code; M38 step 2)",
+        ["Change this picture"] = "Images › Edit, under What to do (EditTab, built in code); the scratch folder has no model that edits",
+        ["Second picture"] = "Images › Edit, the side panel's group (EditWords, built in code)",
         ["Used for"] = "Models › Installed › Video › LoRAs, in a LoRA's Settings (VideoLorasPart: the label holds its list, and the walk does not open that part)",
     };
 

@@ -521,6 +521,7 @@ public sealed class ImagesMemory(IDocumentStore? documents = null)
         if (doc.Hires is { } hires && hires.Upscaler is not null &&
             new ImageRequest("x", Width: clean.Width ?? ImageRequest.MinSide, Height: clean.Height ?? ImageRequest.MinSide, Hires: hires).Problems().Count == 0)
             clean.Hires = hires;
+        clean.Edit = EditChoices.Clean(doc.Edit) is var edit && edit != EditChoices.None ? edit : null;
         clean.HiresOn = doc.HiresOn && (doc.Hires is null || clean.Hires is not null);
         return clean;
     }
@@ -529,6 +530,17 @@ public sealed class ImagesMemory(IDocumentStore? documents = null)
     {
         if (documents is not null) await documents.SaveAsync(Key, _doc, ct);
         Changed?.Invoke();
+    }
+
+    /// <summary>The Edit tab's choices as they were left (M45 step 5b). Never a word typed there, and never a picture.</summary>
+    public EditChoices Edit => _doc.Edit ?? EditChoices.None;
+
+    public async Task SaveEditAsync(EditChoices choices, CancellationToken ct = default)
+    {
+        var clean = EditChoices.Clean(choices);
+        if (clean == Edit) return;
+        _doc.Edit = clean == EditChoices.None ? null : clean;
+        await PersistAsync(ct);
     }
 
     /// <summary>What is saved. No prompt, and no full path: files are named by their path inside their own folder.</summary>
@@ -589,5 +601,8 @@ public sealed class ImagesMemory(IDocumentStore? documents = null)
         public bool HiresOn { get; set; }
         public HiresFix? Hires { get; set; }
         public int? Count { get; set; }
+
+        /// <summary>The Edit tab's choices (M45 step 5b); absent in a document from before.</summary>
+        public EditChoices? Edit { get; set; }
     }
 }

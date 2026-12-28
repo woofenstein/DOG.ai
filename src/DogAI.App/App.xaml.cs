@@ -331,6 +331,8 @@ public partial class App : Application
         services.AddSingleton(sp => new DogAI.Core.Images.SavedPicturePrompts(sp.GetRequiredService<IDocumentStore>()));
         // The Create tab's boxes and tries: memory only, never saved (M16 step 2).
         services.AddSingleton<DogAI.Core.Images.ImagesSession>();
+        // The Edit tab's pictures, words and results: memory only as well (M45 step 5b).
+        services.AddSingleton<DogAI.Core.Images.EditSession>();
         services.AddSingleton<DogAI.Core.Images.MakerCheckpoint>();
         // The Video section (M20 step 4): its three remembered controls, and its sentence, frame and tries in memory only.
         services.AddSingleton(sp => new DogAI.Core.Video.VideoChoices(sp.GetRequiredService<IDocumentStore>()));

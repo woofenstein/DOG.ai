@@ -69,6 +69,7 @@
                 @if (_form.Avatar is not null)
                 {
                     <AnimateButton Id="portrait-animate" Picture="() => Task.FromResult(_form.Avatar)" From="@VideoPanels.FromPortrait" />
+                    <EditButton Id="portrait-edit" Picture="() => Task.FromResult(_form.Avatar)" From="@EditWords.FromPortrait" />
                 }
                 @if (_form.Avatar is not null)
                 {

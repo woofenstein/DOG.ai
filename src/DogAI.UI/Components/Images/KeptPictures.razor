@@ -2,6 +2,7 @@
 @implements IDisposable
 @inject IPictureStore Pictures
 @inject ImagesSession Session
+@inject EditSession Edits
 @inject ILetteringStore Letterings
 @inject TryLettering TryLayers
 @inject IDesktopShell Desktop
@@ -39,6 +40,11 @@
     @if (Drawing is { } drawing)
     {
         <p class="small kept-drawing" id="kept-drawing" role="status">@drawing · <a class="link-text" href="@ImagesPanels.Address">Create</a></p>
+    }
+
+    @if (Editing)
+    {
+        <p class="small kept-drawing" id="kept-editing" role="status">A picture is being edited · <a class="link-text" href="@ImagesPanels.EditAddress">Edit</a></p>
     }
 
     @if (_error is { } error)
@@ -103,7 +109,18 @@
         <LetteringLayer Layer="@_layers.GetValueOrDefault(viewed.Id)" />
         <p class="small kept-meta" id="kept-meta">@ImagesPanels.KeptMeta(viewed, Local(viewed.CreatedAt))</p>
         <div class="kept-prompts">
-            <div><span class="field-label">Prompt</span><p class="kept-text" id="kept-prompt">@viewed.Prompt</p></div>
+            <div><span class="field-label">@(viewed.EditTask is { } task ? EditWords.TaskName(task) : "Prompt")</span><p class="kept-text" id="kept-prompt">@viewed.Prompt</p></div>
+            @if (_sources.Count > 0)
+            {
+                <div><span class="field-label">Made from</span>
+                    <div class="kept-sources" id="kept-sources">
+                        @foreach (var s in _sources)
+                        {
+                            <img src="@s" alt="A picture this edit was made from" />
+                        }
+                    </div>
+                </div>
+            }
             @if (viewed.NegativePrompt.Length > 0)
             {
                 <div><span class="field-label">Negative</span><p class="kept-text" id="kept-negative">@viewed.NegativePrompt</p></div>
@@ -114,17 +131,18 @@
             <div class="notice bad" id="kept-view-error"><span><Marked Text="@(viewError)" /></span></div>
         }
         <div class="row kept-acts">
-            <button class="btn primary" id="kept-like" disabled="@(LikeBlocked is not null || _busy)" title="@(LikeBlocked ?? "Prompt and settings go to Create, with a new seed")"
+            <button class="btn primary" id="kept-like" disabled="@(LikeWhy(viewed) is not null || _busy)" title="@(LikeWhy(viewed) is { } wait ? ScreenNames.Plain(wait) : viewed.EditTask is null ? "Prompt and settings go to Create, with a new seed" : "Picture, words and settings go to Edit, with a new seed")"
                     @onclick="() => LikeAsync(viewed)">Create another like this</button>
             <button class="btn" id="kept-write" disabled="@_busy" title="Write a prompt from this picture"
                     @onclick="() => WriteAsync(viewed)">Write a prompt from this…</button>
             <button class="btn" id="kept-letter" disabled="@_busy"
                     @onclick="() => _lettering = true">Add text…</button>
-            <button class="btn" id="kept-upscale" disabled="@((UpscaleBlocked ?? UpscaleSource.KindProblemOf(viewed.Kind)) is not null || _busy)"
-                    title="@((UpscaleBlocked ?? UpscaleSource.KindProblemOf(viewed.Kind)) is { } noUpscale ? ScreenNames.Plain(noUpscale) : "Make a larger picture from this one, as a new picture beside it")"
+            <button class="btn" id="kept-upscale" disabled="@((UpscaleBlocked ?? UpscaleSource.KindProblemOf(viewed)) is not null || _busy)"
+                    title="@((UpscaleBlocked ?? UpscaleSource.KindProblemOf(viewed)) is { } noUpscale ? ScreenNames.Plain(noUpscale) : "Make a larger picture from this one, as a new picture beside it")"
                     @onclick="() => UpscaleAsync(viewed)">Upscale…</button>
             <AnimateButton Id="kept-animate" Picture="() => Task.FromResult(viewed.Image)" From="@VideoPanels.FromKeptPicture"
-                           Blocked="@(Drawing is not null ? "A picture is being generated on the **Create** tab. Wait for it, or cancel it there. Leaving Images stops it." : _busy ? "Wait a moment." : null)" />
+                           Blocked="@(Drawing is not null ? "A picture is being generated on the **Create** tab. Wait for it, or cancel it there. Leaving Images stops it." : Editing ? EditWords.Busy + " Leaving Images stops it." : _busy ? "Wait a moment." : null)" />
+            <EditButton Id="kept-edit" Picture="() => Task.FromResult(viewed.Image)" From="@EditWords.FromSaved" Edits="@(viewed.EditTask is null ? 0 : 1)" Blocked="@(Editing ? EditWords.Busy : _busy ? "Wait a moment." : null)" />
             <PictureSave Id="kept-save" CleanId="kept-save-clean" Picture="() => Task.FromResult(viewed.Image)" Seed="@viewed.Seed" Layer="@_layers.GetValueOrDefault(viewed.Id)"
                          Disabled="@_busy" OnSaved="FileSaved" OnError="error => _viewError = error" />
             @if (_confirmRemove)
@@ -163,6 +181,15 @@
 
     /// <summary>What a Draw going on in the Create tab says, or null.</summary>
     [Parameter] public string? Drawing { get; set; }
+
+    /// <summary>True while the Edit tab makes an edit (M45 step 5b).</summary>
+    [Parameter] public bool Editing { get; set; }
+
+    /// <summary>Why "Create another like this" can't be pressed: an edit goes to the Edit tab, any other picture to Create.</summary>
+    private string? LikeWhy(Picture picture) => picture.EditTask is null ? LikeBlocked : Editing ? EditWords.Busy : null;
+
+    // The pictures an edit was made from, as addresses, read with the large view.
+    private IReadOnlyList<string> _sources = [];
 
     /// <summary>"Write a prompt from it…" (M17 step 5): the page holds the picture and opens Write it for me on the Create tab; returns what stopped it, or null.</summary>
     [Parameter] public Func<Picture, Task<string?>>? WriteFrom { get; set; }
@@ -395,6 +422,7 @@
             Forget(id);
             return;
         }
+        _sources = picture.EditTask is null ? [] : [.. (await Pictures.SourcesAsync(id)).Select(EditWords.Src)];
         _viewing = picture;
         _large = "data:image/webp;base64," + Convert.ToBase64String(image);
         _lettering = false;
@@ -406,6 +434,7 @@
         _lettering = false;
         _viewing = null;
         _large = null;
+        _sources = [];
         _confirmRemove = false;
         _viewError = null;
     }
@@ -464,6 +493,7 @@
         {
             await Pictures.DeleteAsync(picture.Id);
             Session.Unkept(picture.Id);
+            Edits.Unkept(picture.Id);
             Close();
             Forget(picture.Id);
             _note = "Removed.";
